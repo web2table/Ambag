@@ -451,3 +451,9 @@ button:focus-visible {
 .group-member-management {
   margin-bottom: 0;
 }
+
+
+/* Keep only the top divider on Expense History; avoid a second line below it. */
+.group-detail-page .expense-history-accordion {
+  border-bottom: 0;
+}
