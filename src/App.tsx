@@ -273,7 +273,7 @@ function Dashboard() {
   return (
     <div className="app-shell">
       <header className="topbar">
-        <div className="brand" aria-label="Ambag"><span className="brand-mark"><span>AM</span><ShoppingBag size={17} strokeWidth={2.4}/></span></div>
+        <div className="brand" aria-label="Ambag"><img className="brand-logo" src="https://raw.githubusercontent.com/web2table/Ambag/main/ambag.png" alt="Ambag" /></div>
         <button className="icon-button notification" aria-label="Notifications"><Bell size={19}/><i /></button>
       </header>
 
@@ -535,7 +535,7 @@ export default function App() {
     await signInWithGoogle();
     setSigningIn(false);
   };
-  if (loading) return <div className="auth-screen"><div className="auth-card"><div className="auth-logo">AM <span>▱</span></div><p>Preparing your shared space…</p></div></div>;
-  if (!user) return <div className="auth-screen"><div className="auth-card"><div className="auth-logo">AM <span>▱</span></div><p className="eyebrow">YOUR SHARED SPACE</p><h1>Share life. Split fairly.</h1><p className="auth-copy">Keep group expenses, shared plans, and balances together with your people.</p><button className="google-signin" onClick={handleGoogleSignIn} disabled={signingIn}><span className="google-g">G</span>{signingIn ? 'Connecting to Google…' : 'Continue with Google'}</button>{error && <p className="form-error">{error}</p>}<small className="auth-terms">By continuing, you agree to use Ambag respectfully with your group.</small></div></div>;
+  if (loading) return <div className="auth-screen"><div className="auth-card"><img className="auth-logo-image" src="https://raw.githubusercontent.com/web2table/Ambag/main/ambag.png" alt="Ambag" /><p>Preparing your shared space…</p></div></div>;
+  if (!user) return <div className="auth-screen"><div className="auth-card"><img className="auth-logo-image" src="https://raw.githubusercontent.com/web2table/Ambag/main/ambag.png" alt="Ambag" /><p className="eyebrow">YOUR SHARED SPACE</p><h1>Share life. Split fairly.</h1><p className="auth-copy">Keep group expenses, shared plans, and balances together with your people.</p><button className="google-signin" onClick={handleGoogleSignIn} disabled={signingIn}><span className="google-g">G</span>{signingIn ? 'Connecting to Google…' : 'Continue with Google'}</button>{error && <p className="form-error">{error}</p>}<small className="auth-terms">By continuing, you agree to use Ambag respectfully with your group.</small></div></div>;
   return <Dashboard />;
 }
