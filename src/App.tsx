@@ -192,6 +192,16 @@ function Dashboard() {
     return () => { active = false; };
   }, [userId, userGroups, realtimeRefresh]);
 
+  useEffect(() => {
+    if (tab !== 'Balances' || userGroups.length === 0) return;
+    const channels = userGroups.map(g => supabase.channel(`personal-balances-${g.id}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'expenses', filter: `group_id=eq.${g.id}` }, () => setRealtimeRefresh(v => v + 1))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'expense_splits', filter: `group_id=eq.${g.id}` }, () => setRealtimeRefresh(v => v + 1))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'settlements', filter: `group_id=eq.${g.id}` }, () => setRealtimeRefresh(v => v + 1))
+      .subscribe());
+    return () => { channels.forEach(channel => { void supabase.removeChannel(channel); }); };
+  }, [tab, userGroups]);
+
   const activeGroup = userGroups.find(g => g.name === group);
   const person = (id: string) => memberDirectory.find(p => p.id === id) ?? (id === 'me' ? people[0] : { id, name: 'Member', initials: 'M', color: '#d9e8d8' });
   const activeGroupPeople = (activeGroup?.members ?? []).map(id => person(id));
