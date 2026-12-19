@@ -61,3 +61,10 @@
 .google-g{font:bold 19px Arial;color:#4285f4}
 .auth-terms{display:block;margin-top:18px;color:#99a198;font-size:10px;line-height:1.5}
 .profile-photo{width:65px;height:65px;border-radius:50%;object-fit:cover;background:#d5e4d3;margin:0 auto 12px;display:block}
+
+
+/* Group invitations */
+.success-note { color: #176047; background: #edf5ef; border-radius: 10px; padding: 11px 13px; font-size: 12px; line-height: 1.5; margin: 10px 0; }
+.invite-link { display: grid; gap: 8px; margin-top: 10px; }
+.invite-link .field { font-size: 11px; }
+.sheet .outline-button.full { width: 100%; justify-content: center; margin-top: 9px; }
