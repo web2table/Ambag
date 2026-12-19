@@ -388,3 +388,20 @@ button:focus-visible {
 .personal-balance-row .balance-positive { color: #26765a; }
 .personal-balance-row .balance-negative { color: #a65b4d; }
 .personal-balance-row:focus, .personal-balance-row:focus-visible { outline: none; box-shadow: none; }
+
+
+.group-member-management { margin: 24px 0 8px; }
+.group-member-management h3 { margin: 0 0 10px; font-size: 14px; }
+.group-member-manage-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 62px;
+  padding: 10px 2px;
+  border-bottom: 1px solid #ecece6;
+}
+.group-member-manage-row .grow { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.group-member-manage-row .grow b { font-size: 12px; }
+.group-member-manage-row .grow small { color: #89928b; font-size: 10px; overflow-wrap: anywhere; }
+.remove-member-button { color: #a65b4d; font-size: 11px; white-space: nowrap; }
+.remove-member-button:disabled { opacity: .55; cursor: wait; }
