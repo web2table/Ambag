@@ -261,7 +261,7 @@ button:focus-visible {
 }
 
 
-/* Restore the Ambag quote hero card while keeping its content simple and readable. */
+/* Simple Ambag quote banner: retain the green card, remove all circle artwork. */
 .ambag-hero {
   position: relative;
   min-height: 150px;
@@ -272,23 +272,21 @@ button:focus-visible {
   justify-content: center;
   gap: 12px;
   overflow: hidden;
-  border: 1px solid rgba(255,255,255,.08);
+  border: 0;
   border-radius: 22px;
   background: #174638;
   color: #fff;
   box-shadow: 0 12px 28px rgba(23,70,56,.12);
 }
+.ambag-hero::before,
+.ambag-hero::after { content: none !important; display: none !important; }
 .ambag-hero-attribution {
-  position: relative;
-  z-index: 1;
   color: rgba(255,255,255,.78);
   font-size: 11px;
   font-weight: 600;
   letter-spacing: .02em;
 }
 .ambag-hero h2 {
-  position: relative;
-  z-index: 1;
   max-width: 340px;
   margin: 0;
   color: #fff;
@@ -296,13 +294,5 @@ button:focus-visible {
   line-height: 1.18;
   letter-spacing: -.65px;
 }
-.ambag-hero-mark {
-  position: absolute;
-  right: 20px;
-  bottom: 14px;
-  display: block;
-  color: rgba(220,235,218,.78);
-  font-size: 27px;
-  line-height: 1;
-}
+.ambag-hero-mark { display: none !important; }
 .expense-edit-label { flex: 0 0 auto; color: #174b3d; font-size: 11px; font-weight: 800; padding: 6px 9px; border-radius: 999px; background: #eaf1e8; }
