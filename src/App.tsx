@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useAuth } from './auth/AuthProvider';
 import {
   Home, Users, Plus, Wallet, UserRound, Utensils, Car, ShoppingBasket,
   House, Plane, ChevronRight, ChevronDown, Bell, X, Check, Search, HandCoins,
@@ -41,7 +42,8 @@ function ExpenseRow({ expense, onClick }: { expense: Expense; onClick: () => voi
   );
 }
 
-export default function App() {
+function Dashboard() {
+  const { user, signOut } = useAuth();
   const [tab, setTab] = useState('Home');
   const [expenses, setExpenses] = useState<Expense[]>(initialExpenses);
   const [userGroups, setUserGroups] = useState<typeof groups>(groups);
@@ -167,9 +169,9 @@ export default function App() {
 
         {tab === 'Profile' && <>
           <div className="page-heading"><p className="eyebrow">YOUR ACCOUNT</p><h1>Profile</h1></div>
-          <div className="profile-card"><span className="profile-avatar">Y</span><h2>Your profile</h2><p>Sign-in and account details will appear here.</p><small>NOT SIGNED IN</small></div>
+          <div className="profile-card"><img className="profile-photo" src={user?.user_metadata?.avatar_url || user?.user_metadata?.picture || ''} alt=""/><h2>{user?.user_metadata?.full_name || user?.user_metadata?.name || user?.email?.split('@')[0] || 'Ambag member'}</h2><p>{user?.email}</p><small>GOOGLE ACCOUNT</small></div>
           <div className="settings-list">
-            {[{icon: Bell, label: 'Notifications'}, {icon: Receipt, label: 'Expense preferences'}, {icon: Settings, label: 'App settings'}, {icon: LogOut, label: 'Sign out'}].map(item => <button key={item.label} onClick={() => alert('Account setup will be available when authentication is connected.')}><item.icon size={19}/><b>{item.label}</b><ChevronRight size={18}/></button>)}
+            {[{icon: Bell, label: 'Notifications'}, {icon: Receipt, label: 'Expense preferences'}, {icon: Settings, label: 'App settings'}, {icon: LogOut, label: 'Sign out'}].map(item => <button key={item.label} onClick={() => item.label === 'Sign out' ? signOut() : alert('This setting will be available in a later update.')}><item.icon size={19}/><b>{item.label}</b><ChevronRight size={18}/></button>)}
           </div>
         </>}
 
@@ -238,4 +240,17 @@ export default function App() {
       <nav className="bottom-nav">{navigation.map(item => <button key={item.label} className={tab === item.label ? 'active' : ''} onClick={() => item.label === 'Add' ? setShowAdd(true) : setTab(item.label)}><item.icon size={21}/><small>{item.label}</small></button>)}</nav>
     </div>
   );
+}
+
+export default function App() {
+  const { user, loading, signInWithGoogle, error } = useAuth();
+  const [signingIn, setSigningIn] = useState(false);
+  const handleGoogleSignIn = async () => {
+    setSigningIn(true);
+    await signInWithGoogle();
+    setSigningIn(false);
+  };
+  if (loading) return <div className="auth-screen"><div className="auth-card"><div className="auth-logo">AM <span>▱</span></div><p>Preparing your shared space…</p></div></div>;
+  if (!user) return <div className="auth-screen"><div className="auth-card"><div className="auth-logo">AM <span>▱</span></div><p className="eyebrow">YOUR SHARED SPACE</p><h1>Share life. Split fairly.</h1><p className="auth-copy">Keep group expenses, shared plans, and balances together with your people.</p><button className="google-signin" onClick={handleGoogleSignIn} disabled={signingIn}><span className="google-g">G</span>{signingIn ? 'Connecting to Google…' : 'Continue with Google'}</button>{error && <p className="form-error">{error}</p>}<small className="auth-terms">By continuing, you agree to use Ambag respectfully with your group.</small></div></div>;
+  return <Dashboard />;
 }
