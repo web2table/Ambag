@@ -409,11 +409,18 @@ function Dashboard() {
 
         {tab === 'Groups' && (detail ? <section className="group-detail-page">
           <div className="sheet-heading"><div><p className="eyebrow">GROUP OVERVIEW</p><h1>{detail}</h1></div></div>
-          <div className="detail-total"><small>TOTAL EXPENSES</small><b>{money(expenses.filter(e => e.group === detail).reduce((s, e) => s + e.amount, 0))}</b></div>
-          <h3 className="subheading">Your balance</h3>
-          <div className="detail-total personal-balance">
-            <small>YOUR NET POSITION IN THIS GROUP</small>
-            <b>{(groupNetBalances[userId] ?? 0) > 0.009 ? `You are owed ${money(groupNetBalances[userId])}` : (groupNetBalances[userId] ?? 0) < -0.009 ? `You owe ${money(Math.abs(groupNetBalances[userId] ?? 0))}` : 'You are all settled'}</b>
+          <div className="group-financial-summary" aria-label="Group financial summary">
+            <div className="financial-summary-row">
+              <span>Total expenses</span>
+              <b>{money(expenses.filter(e => e.group === detail).reduce((s, e) => s + e.amount, 0))}</b>
+            </div>
+            <div className="financial-summary-divider"/>
+            <div className="financial-summary-row balance-summary-row">
+              <span>Your balance</span>
+              <b className={(groupNetBalances[userId] ?? 0) > 0.009 ? 'balance-positive' : (groupNetBalances[userId] ?? 0) < -0.009 ? 'balance-negative' : ''}>
+                {(groupNetBalances[userId] ?? 0) > 0.009 ? `You are owed ${money(groupNetBalances[userId])}` : (groupNetBalances[userId] ?? 0) < -0.009 ? `You owe ${money(Math.abs(groupNetBalances[userId] ?? 0))}` : 'You are all settled'}
+              </b>
+            </div>
           </div>
           <div className="member-balance-list personal-debts">
             {groupMembers.filter(member => member.id !== userId).map(member => {
