@@ -118,6 +118,7 @@ function Dashboard() {
   const [paymentNote, setPaymentNote] = useState('');
   const [paymentError, setPaymentError] = useState('');
   const [paymentBusy, setPaymentBusy] = useState(false);
+  const [removeMemberBusyId, setRemoveMemberBusyId] = useState('');
   const [personalBalances, setPersonalBalances] = useState<{groupId:string;groupName:string;counterpartyId:string;counterpartyName:string;direction:'owed'|'owes';amount:number}[]>([]);
   const [personalBalancesError, setPersonalBalancesError] = useState('');
 
@@ -560,6 +561,27 @@ function Dashboard() {
             </div>
           </details>
 
+          {groupMembers.some(m => m.id === userId && m.role === 'owner') && groupMembers.filter(m => m.id !== userId).length > 0 && <section className="group-member-management">
+            <h3>Group members</h3>
+            {groupMembers.filter(m => m.id !== userId).map(member => <div className="group-member-manage-row" key={member.id}>
+              <span className="grow"><b>{member.name}</b><small>{member.email || 'Group member'}</small></span>
+              <button className="text-button remove-member-button" disabled={removeMemberBusyId === member.id} onClick={() => {
+                if (!window.confirm(`Remove ${member.name} from ${detail}? Their past expense records will be kept.`)) return;
+                setRemoveMemberBusyId(member.id);
+                void (async () => {
+                  const selected = userGroups.find(g => g.name === detail);
+                  if (!selected) { setRemoveMemberBusyId(''); return; }
+                  const { error } = await supabase.rpc('remove_group_member', { p_group_id: selected.id, p_member_id: member.id });
+                  setRemoveMemberBusyId('');
+                  if (error) { setInviteError(error.message); return; }
+                  setGroupMembers(old => old.filter(m => m.id !== member.id));
+                  setUserGroups(old => old.map(g => g.id === selected.id ? { ...g, members: g.members.filter(id => id !== member.id) } : g));
+                  setInviteError('');
+                  setRealtimeRefresh(v => v + 1);
+                })();
+              }}>{removeMemberBusyId === member.id ? 'Removing…' : 'Remove'}</button>
+            </div>)}
+          </section>}
           <div className="member-balance-list personal-debts">
             {groupMembers.filter(member => member.id !== userId).map(member => {
               const youOwe = groupPairBalances[`${userId}->${member.id}`] ?? 0;
