@@ -211,3 +211,21 @@
 /* The payer menu is fixed to the trigger so the scrollable expense sheet cannot clip it. */
 .custom-select-menu { position: fixed; }
 .custom-select-empty { margin:0; padding:12px 10px; color:#829187; font-size:12px; }
+
+
+/* Remove the browser's default blue tap/focus flash from every interactive control. */
+* { -webkit-tap-highlight-color: transparent; }
+button, [role="button"], a, input, select, textarea {
+  -webkit-tap-highlight-color: transparent;
+}
+button:focus { outline: none; box-shadow: none; }
+button:focus-visible {
+  outline: 2px solid #9bb99a;
+  outline-offset: 2px;
+  box-shadow: none;
+}
+.bottom-nav button:focus,
+.bottom-nav button:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
