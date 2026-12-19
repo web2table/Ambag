@@ -38,3 +38,10 @@
 .custom-select-option:hover{background:#f2f5ef}
 .custom-select-option.selected{background:#eaf1e8;color:#28533b;font-weight:700}
 .custom-select-option.selected svg{color:#3e7650}
+
+
+/* Header brand lockup: keep AM and the bag side-by-side */
+.topbar .brand{display:flex;align-items:center;gap:0;min-width:0}
+.topbar .brand-mark{width:82px;height:42px;min-width:82px;border-radius:12px;background:#173f35;color:#fff;display:flex;flex-direction:row;align-items:center;justify-content:center;gap:7px;padding:0 10px;font:800 17px Manrope;letter-spacing:-.7px;line-height:1;white-space:nowrap;overflow:hidden}
+.topbar .brand-mark>span{display:block;flex:0 0 auto}
+.topbar .brand-mark svg{display:block;width:19px;height:19px;flex:0 0 19px;color:#f5f3e9}
