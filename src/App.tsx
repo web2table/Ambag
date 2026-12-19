@@ -160,10 +160,6 @@ function Dashboard() {
   const splitMatches = split === 'Equal' || customCents === amountCents;
   const customValue = (id: string) => Number(customShares[id] || 0);
 
-  const paid = expenses.filter(e => e.paidBy === 'me').reduce((s, e) => s + e.amount, 0);
-  const share = expenses.reduce((s, e) => s + (e.shares.me ?? 0), 0);
-  const net = paid - share;
-
   const saveExpense = () => {
     const value = Number(amount);
     if (!title.trim()) { setFormError('Add a description for this expense.'); return; }
