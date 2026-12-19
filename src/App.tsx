@@ -603,8 +603,6 @@ function Dashboard() {
 
         {tab === 'Balances' && <>
           <div className="page-heading"><p className="eyebrow">SETTLE UP</p><h1>Balances</h1><p className="muted">A clear picture of who owes what.</p></div>
-          <h3 className="subheading">Balances by group</h3>
-          <p className="muted">Open a group to see its expenses and member balances. Each group is tracked separately.</p>
           <div className="group-list" style={{marginTop:14}}>
             {userGroups.map(g => <button className="group-list-row" key={g.id} onClick={() => setDetail(g.name)}>
               <span className={`group-icon ${g.tint}`}><g.icon size={20}/></span>
