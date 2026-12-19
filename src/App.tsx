@@ -314,7 +314,7 @@ function Dashboard() {
               try { await navigator.clipboard.writeText(url); setInviteNotice('Private invitation link copied. It expires in 7 days.'); } catch { /* link remains available below */ }
             })();
           }}><Users size={16}/> Create private invite link</button>
-          {inviteLink && <div className="invite-link"><input className="field" readOnly value={inviteLink}/><button className="text-button" onClick={() => {void navigator.clipboard.writeText(inviteLink);setInviteNotice('Invite link copied.');}}>Copy link</button></div>}
+          {inviteLink && <div className="invite-link"><input className="field" readOnly value={inviteLink}/><button className="icon-button invite-copy-button" aria-label="Copy invitation link" title="Copy link" onClick={() => {void navigator.clipboard.writeText(inviteLink);setInviteNotice('Invite link copied.');}}><Copy size={17}/></button></div>}
           {inviteNotice && <p className="success-note">{inviteNotice}</p>}
           {inviteError && <p className="form-error" role="alert">{inviteError}</p>}
         </div></div>}
