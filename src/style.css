@@ -116,3 +116,8 @@
 .member-balance-row b{font-size:11px;font-weight:700;text-align:right;color:#778078}
 .member-balance-row .balance-positive{color:#1b6a4d}
 .member-balance-row .balance-negative{color:#b35b4b}
+
+
+/* Use the supplied Ambag brand asset in app and auth headers */
+.brand-logo{display:block;width:82px;height:42px;object-fit:contain;object-position:left center}
+.auth-logo-image{display:block;width:112px;height:76px;object-fit:contain;margin:0 auto 22px}
