@@ -439,7 +439,6 @@ function Dashboard() {
           </div>
 
           <div className="settlement-section">
-            <div className="section-heading"><h3 className="subheading">Payments</h3></div>
             {showPayment && <div className="payment-form">
               <p className="payment-recipient-label">Payment to <b>{groupMembers.find(m => m.id === paymentPayee)?.name ?? 'selected member'}</b></p>
               <button className="text-button payment-cancel" onClick={() => { setShowPayment(false); setPaymentError(''); }}>Cancel</button>
