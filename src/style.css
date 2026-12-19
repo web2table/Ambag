@@ -296,3 +296,31 @@ button:focus-visible {
 }
 .ambag-hero-mark { display: none !important; }
 .expense-edit-label { flex: 0 0 auto; color: #174b3d; font-size: 11px; font-weight: 800; padding: 6px 9px; border-radius: 999px; background: #eaf1e8; }
+
+
+/* Group expense history stays collapsed until someone needs to review or correct a transaction. */
+.expense-history-accordion {
+  margin: 22px 0 18px;
+  border-top: 1px solid var(--line, #e9e9e2);
+  border-bottom: 1px solid var(--line, #e9e9e2);
+}
+.expense-history-accordion > summary {
+  min-height: 58px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  cursor: pointer;
+  list-style: none;
+  color: var(--ink, #174638);
+  font-weight: 650;
+}
+.expense-history-accordion > summary::-webkit-details-marker { display: none; }
+.expense-history-accordion > summary > span:first-child,
+.expense-history-accordion > summary > span:last-child {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.expense-history-accordion[open] > summary { margin-bottom: 10px; }
+.expense-history-accordion .activity-list { padding-bottom: 12px; }
