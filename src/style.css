@@ -183,3 +183,12 @@
   .financial-summary-row > b { font-size: 16px; }
   .group-financial-summary .balance-summary-row > b { font-size: 14px; }
 }
+
+
+/* Keep payment actions attached to the member they settle with. */
+.member-debt-heading { display:flex; align-items:center; justify-content:space-between; gap:10px; min-width:0; }
+.member-debt-heading > b { min-width:0; overflow-wrap:anywhere; }
+.member-record-payment { flex:0 0 auto; white-space:nowrap; font-size:11px; }
+.payment-recipient-label { margin:0 0 8px; color:#718176; font-size:12px; }
+.payment-recipient-label b { color:#234a37; }
+.payment-cancel { margin:0 0 8px; font-size:11px; }
