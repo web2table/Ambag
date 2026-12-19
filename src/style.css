@@ -486,3 +486,15 @@ button:focus-visible {
   font-size: 10px;
   line-height: 1.45;
 }
+
+
+.incoming-payments-section { margin: 22px 0 26px; }
+.incoming-payments-section .section-heading { display:flex; align-items:baseline; justify-content:space-between; gap:12px; margin-bottom:12px; }
+.incoming-payments-section .section-heading h3 { margin:0; font-size:15px; }
+.incoming-payments-section .section-heading span { color:#8a938c; font-size:11px; }
+.incoming-payment-card { display:flex; flex-direction:column; gap:12px; padding:14px; margin-bottom:10px; border:1px solid #e6e9e1; border-radius:14px; background:#fff; }
+.incoming-payment-info { display:flex; flex-direction:column; gap:5px; }
+.incoming-payment-info b { color:#234a37; font-size:13px; }
+.incoming-payment-info small { color:#89928b; font-size:11px; }
+.incoming-payment-actions { display:flex; align-items:center; gap:14px; }
+.incoming-payment-actions .primary-button { min-width:110px; }
