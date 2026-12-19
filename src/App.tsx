@@ -121,6 +121,35 @@ function Dashboard() {
   const [removeMemberBusyId, setRemoveMemberBusyId] = useState('');
   const [personalBalances, setPersonalBalances] = useState<{groupId:string;groupName:string;counterpartyId:string;counterpartyName:string;direction:'owed'|'owes';amount:number}[]>([]);
   const [personalBalancesError, setPersonalBalancesError] = useState('');
+  const [incomingPayments, setIncomingPayments] = useState<any[]>([]);
+  const [incomingPaymentBusyId, setIncomingPaymentBusyId] = useState('');
+
+  useEffect(() => {
+    let active = true;
+    const loadIncomingPayments = async () => {
+      if (!userId || userGroups.length === 0) { setIncomingPayments([]); return; }
+      const groupIds = userGroups.map(g => g.id);
+      const { data, error } = await supabase.from('settlements')
+        .select('id, group_id, payer_id, payee_id, amount, status, payment_method, note, created_at')
+        .in('group_id', groupIds).eq('payee_id', userId).eq('status', 'pending')
+        .order('created_at', { ascending: false });
+      if (!active) return;
+      if (error) { setPaymentError(error.message); return; }
+      const payerIds = [...new Set((data ?? []).map((p:any) => p.payer_id))];
+      const { data: profiles } = payerIds.length
+        ? await supabase.from('profiles').select('id, display_name, email').in('id', payerIds)
+        : { data: [] as any[] };
+      if (!active) return;
+      const profileMap = new Map((profiles ?? []).map((p:any) => [p.id, p]));
+      setIncomingPayments((data ?? []).map((p:any) => {
+        const profile:any = profileMap.get(p.payer_id);
+        return { ...p, payerName: profile?.display_name || profile?.email?.split('@')[0] || 'A group member',
+          groupName: userGroups.find(g => g.id === p.group_id)?.name || 'Group' };
+      }));
+    };
+    void loadIncomingPayments();
+    return () => { active = false; };
+  }, [userId, userGroups, realtimeRefresh]);
 
   useEffect(() => {
     let active = true;
@@ -524,7 +553,7 @@ function Dashboard() {
     <div className="app-shell">
       <header className="topbar">
         <div className="brand" aria-label="Ambag"><img className="brand-logo" src="https://raw.githubusercontent.com/web2table/Ambag/main/ambag.png" alt="Ambag" /></div>
-        <button className="icon-button notification" aria-label="Notifications"><Bell size={19}/><i /></button>
+        <button className="icon-button notification" aria-label="Notifications" onClick={() => setTab('Balances')}><Bell size={19}/>{incomingPayments.length > 0 && <i />}</button>
       </header>
 
       <main className="main-content">
@@ -730,6 +759,34 @@ function Dashboard() {
                 <div><small>YOU ARE OWED</small><strong>{money(owed)}</strong></div>
                 <div><small>YOU OWE</small><strong>{money(owe)}</strong></div>
               </div>
+              <section className="incoming-payments-section">
+                <div className="section-heading"><h3>Payment requests</h3><span>{incomingPayments.length} pending</span></div>
+                {incomingPayments.length === 0 ? <p className="empty-state">No payment requests waiting for your confirmation.</p> : incomingPayments.map(p => <div className="incoming-payment-card" key={p.id}>
+                  <div className="incoming-payment-info"><b>{p.payerName} says they paid you {money(Number(p.amount))}</b><small>{p.groupName} · {p.payment_method || 'Payment'}{p.note ? ' · ' + p.note : ''}</small></div>
+                  <div className="incoming-payment-actions">
+                    <button className="primary-button" disabled={incomingPaymentBusyId === p.id} onClick={() => {
+                      setIncomingPaymentBusyId(p.id);
+                      void (async () => {
+                        const { error } = await supabase.rpc('respond_to_group_payment', { p_settlement_id: p.id, p_approve: true });
+                        setIncomingPaymentBusyId('');
+                        if (error) { setPaymentError(error.message); return; }
+                        setIncomingPayments(old => old.filter(x => x.id !== p.id));
+                        setRealtimeRefresh(v => v + 1);
+                      })();
+                    }}>{incomingPaymentBusyId === p.id ? 'Saving…' : 'Confirm'}</button>
+                    <button className="text-button" disabled={incomingPaymentBusyId === p.id} onClick={() => {
+                      setIncomingPaymentBusyId(p.id);
+                      void (async () => {
+                        const { error } = await supabase.rpc('respond_to_group_payment', { p_settlement_id: p.id, p_approve: false });
+                        setIncomingPaymentBusyId('');
+                        if (error) { setPaymentError(error.message); return; }
+                        setIncomingPayments(old => old.filter(x => x.id !== p.id));
+                      })();
+                    }}>Decline</button>
+                  </div>
+                </div>)}
+              </section>
+              {paymentError && <p className="form-error" role="alert">{paymentError}</p>}
               <section className="personal-balance-section">
                 <div className="section-heading"><h3>People to settle with</h3><span>{personalBalances.length} {personalBalances.length === 1 ? 'balance' : 'balances'}</span></div>
                 {personalBalancesError && <p className="form-error">{personalBalancesError}</p>}
