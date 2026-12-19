@@ -45,6 +45,7 @@ function ExpenseRow({ expense, onClick }: { expense: Expense; onClick: () => voi
 
 function Dashboard() {
   const { user, signOut } = useAuth();
+  const userId = user?.id ?? '';
   const [tab, setTab] = useState('Home');
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [userGroups, setUserGroups] = useState<Group[]>(initialGroups);
@@ -75,7 +76,7 @@ function Dashboard() {
     const loadData = async () => {
       setDataLoading(true); setDataError('');
       const { data: memberships, error: membershipError } = await supabase
-        .from('group_members').select('group_id, groups(id, name)').eq('user_id', user.id);
+        .from('group_members').select('group_id, groups(id, name)').eq('user_id', userId);
       if (membershipError) { if (active) { setDataError(membershipError.message); setDataLoading(false); } return; }
       const loadedGroups = (memberships ?? []).flatMap((row: any) => {
         const g = Array.isArray(row.groups) ? row.groups[0] : row.groups;
@@ -91,8 +92,9 @@ function Dashboard() {
       const groupById = new Map(loadedGroups.map(g => [g.id, g]));
       const loadedExpenses: Expense[] = (rows ?? []).map((row: any) => {
         const splits = row.expense_splits ?? [];
-        const mySplit = splits.find((s: any) => s.user_id === user.id);
-        return { id: row.id, groupId: row.group_id, title: row.title, group: groupById.get(row.group_id)?.name ?? 'Group', category: row.category ?? 'Other', amount: Number(row.amount), paidBy: row.paid_by === user.id ? 'me' : 'me', date: row.expense_date, participants: splits.map((s: any) => s.user_id === user.id ? 'me' : s.user_id), shares: mySplit ? { me: Number(mySplit.share_amount) } : {} };
+        const mySplit = splits.find((s: any) => s.user_id === userId);
+        const shares: Record<string, number> = mySplit ? { me: Number(mySplit.share_amount) } : {};
+        return { id: row.id, groupId: row.group_id, title: row.title, group: groupById.get(row.group_id)?.name ?? 'Group', category: row.category ?? 'Other', amount: Number(row.amount), paidBy: row.paid_by === userId ? 'me' : 'me', date: row.expense_date, participants: splits.map((s: any) => s.user_id === userId ? 'me' : s.user_id), shares };
       });
       if (active) {
         setExpenses(loadedExpenses);
@@ -102,7 +104,7 @@ function Dashboard() {
     };
     loadData();
     return () => { active = false; };
-  }, [user.id]);
+  }, [userId]);
   const amountCents = Math.round((Number(amount) || 0) * 100);
   const equalCents = participants.length ? Math.floor(amountCents / participants.length) : 0;
   const equalRemainder = participants.length ? amountCents % participants.length : 0;
@@ -135,10 +137,10 @@ function Dashboard() {
     void (async () => {
       const { data: saved, error: saveError } = await supabase.from('expenses').insert({
         group_id: selectedGroup.id, title: title.trim(), amount: value, currency: 'PHP', category,
-        paid_by: user.id, created_by: user.id, expense_date: new Date().toISOString().slice(0, 10),
+        paid_by: userId, created_by: userId, expense_date: new Date().toISOString().slice(0, 10),
       }).select('id').single();
       if (saveError || !saved) { setFormError(saveError?.message ?? 'Could not save this expense.'); return; }
-      const splitRows = participants.map(id => ({ expense_id: saved.id, group_id: selectedGroup.id, user_id: user.id, share_amount: shares[id] }));
+      const splitRows = participants.map(id => ({ expense_id: saved.id, group_id: selectedGroup.id, user_id: userId, share_amount: shares[id] }));
       const { error: splitError } = await supabase.from('expense_splits').insert(splitRows);
       if (splitError) {
         await supabase.from('expenses').delete().eq('id', saved.id);
@@ -282,7 +284,7 @@ function Dashboard() {
           if (!name) { setGroupError('Enter a name for your group.'); return; }
           if (userGroups.some(g => g.name.toLowerCase() === name.toLowerCase())) { setGroupError('A group with that name already exists. Try another name.'); return; }
           void (async () => {
-            const { data: created, error: createError } = await supabase.from('groups').insert({ name, created_by: user.id }).select('id, name').single();
+            const { data: created, error: createError } = await supabase.from('groups').insert({ name, created_by: userId }).select('id, name').single();
             if (createError || !created) { setGroupError(createError?.message ?? 'Could not create this group.'); return; }
             setUserGroups(old => [...old, { id: created.id, name: created.name, members: ['me'], amount: 0, icon: Users, tint: 'sage' }]);
             setGroup(created.name); setParticipants(['me']); setShowCreateGroup(false); setTab('Groups');
