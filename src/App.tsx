@@ -81,17 +81,25 @@ function Dashboard() {
     let active = true;
     const selected = userGroups.find(g => g.name === detail);
     if (!selected) { setGroupMembers([]); return; }
-    supabase.from('group_members')
-      .select('user_id, role, profiles(display_name, email, avatar_url)')
-      .eq('group_id', selected.id)
-      .then(({data,error}) => {
-        if (!active) return;
-        if (error) { setInviteError(error.message); return; }
-        setGroupMembers((data ?? []).map((row:any) => {
-          const profile = Array.isArray(row.profiles) ? row.profiles[0] : row.profiles;
-          return { id: row.user_id, name: profile?.display_name || profile?.email?.split('@')[0] || 'Ambag member', email: profile?.email || '', role: row.role, avatar: profile?.avatar_url || '' };
-        }));
-      });
+    void (async () => {
+      setInviteError('');
+      const { data: memberships, error: memberError } = await supabase
+        .from('group_members').select('user_id, role').eq('group_id', selected.id);
+      if (!active) return;
+      if (memberError) { setInviteError(memberError.message); return; }
+      const memberIds = (memberships ?? []).map((row:any) => row.user_id);
+      if (!memberIds.length) { setGroupMembers([]); return; }
+      // profiles reference auth.users, not group_members, so fetch profiles separately.
+      const { data: profiles, error: profileError } = await supabase
+        .from('profiles').select('id, display_name, email, avatar_url').in('id', memberIds);
+      if (!active) return;
+      if (profileError) { setInviteError(profileError.message); return; }
+      const profileById = new Map((profiles ?? []).map((p:any) => [p.id, p]));
+      setGroupMembers((memberships ?? []).map((row:any) => {
+        const profile:any = profileById.get(row.user_id);
+        return { id: row.user_id, name: profile?.display_name || profile?.email?.split('@')[0] || 'Ambag member', email: profile?.email || '', role: row.role, avatar: profile?.avatar_url || '' };
+      }));
+    })();
     return () => { active = false; };
   }, [detail, userGroups]);
 
