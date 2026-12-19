@@ -75,6 +75,7 @@ function Dashboard() {
   const [inviteBusy, setInviteBusy] = useState(false);
   const [inviteNotice, setInviteNotice] = useState('');
   const [groupSettlements, setGroupSettlements] = useState<any[]>([]);
+  const [groupNetBalances, setGroupNetBalances] = useState<Record<string, number>>({});
   const [showPayment, setShowPayment] = useState(false);
   const [paymentPayee, setPaymentPayee] = useState('');
   const [paymentAmount, setPaymentAmount] = useState('');
@@ -113,6 +114,27 @@ function Dashboard() {
       if (!active) return;
       if (paymentsError) { setPaymentError(paymentsError.message); return; }
       setGroupSettlements(payments ?? []);
+      const { data: expenseRows, error: balanceError } = await supabase
+        .from('expenses').select('paid_by, expense_splits(user_id, share_amount)')
+        .eq('group_id', selected.id);
+      if (!active) return;
+      if (balanceError) { setPaymentError(balanceError.message); return; }
+      const net: Record<string, number> = {};
+      for (const expense of expenseRows ?? []) {
+        for (const share of (expense as any).expense_splits ?? []) {
+          if (share.user_id === (expense as any).paid_by) continue;
+          const value = Number(share.share_amount);
+          net[share.user_id] = (net[share.user_id] ?? 0) - value;
+          net[(expense as any).paid_by] = (net[(expense as any).paid_by] ?? 0) + value;
+        }
+      }
+      for (const payment of payments ?? []) {
+        if (payment.status !== 'confirmed') continue;
+        const value = Number(payment.amount);
+        net[payment.payer_id] = (net[payment.payer_id] ?? 0) + value;
+        net[payment.payee_id] = (net[payment.payee_id] ?? 0) - value;
+      }
+      setGroupNetBalances(net);
     })();
     return () => { active = false; };
   }, [detail, userGroups]);
@@ -300,7 +322,15 @@ function Dashboard() {
           <h3 className="subheading">Recent expenses</h3>
           {expenses.filter(e => e.group === detail).map(e => <ExpenseRow key={e.id} expense={e} onClick={() => {}} />)}
           <h3 className="subheading">Members · {groupMembers.length}</h3>
-          <div className="member-chips">{groupMembers.map(member => <span key={member.id}>{member.name}{member.role === 'owner' ? ' · Owner' : ''}</span>)}</div>
+          <div className="member-balance-list">{groupMembers.map(member => {
+            const balance = groupNetBalances[member.id] ?? 0;
+            return <div className="member-balance-row" key={member.id}>
+              <span>{member.name}{member.role === 'owner' ? ' · Owner' : ''}</span>
+              <b className={balance > 0.009 ? 'balance-positive' : balance < -0.009 ? 'balance-negative' : ''}>
+                {balance > 0.009 ? `Gets back ${money(balance)}` : balance < -0.009 ? `Owes ${money(Math.abs(balance))}` : 'Settled'}
+              </b>
+            </div>;
+          })}</div>
           <div className="settlement-section">
             <div className="section-heading"><h3 className="subheading">Payments</h3><button className="text-button" onClick={() => {setShowPayment(v => !v);setPaymentError('');}}> <HandCoins size={15}/> {showPayment ? 'Cancel' : 'Record payment'}</button></div>
             {showPayment && <div className="payment-form">
