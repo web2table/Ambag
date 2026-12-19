@@ -170,10 +170,16 @@ function Dashboard() {
     const loadData = async () => {
       setDataLoading(true); setDataError('');
       const { data: memberships, error: membershipError } = await supabase
-        .from('group_members').select('group_id, groups(id, name)').eq('user_id', userId);
+        .from('group_members').select('group_id, role').eq('user_id', userId);
       if (membershipError) { if (active) { setDataError(membershipError.message); setDataLoading(false); } return; }
-      const loadedGroups = (memberships ?? []).flatMap((row: any) => {
-        const g = Array.isArray(row.groups) ? row.groups[0] : row.groups;
+      const memberGroupIds = [...new Set((memberships ?? []).map((row:any) => row.group_id).filter(Boolean))];
+      const { data: groupRows, error: groupsError } = memberGroupIds.length
+        ? await supabase.from('groups').select('id, name').in('id', memberGroupIds)
+        : { data: [], error: null };
+      if (groupsError) { if (active) { setDataError(groupsError.message); setDataLoading(false); } return; }
+      const groupById = new Map((groupRows ?? []).map((g:any) => [g.id, g]));
+      const loadedGroups = memberGroupIds.flatMap(id => {
+        const g:any = groupById.get(id);
         return g ? [{ id: g.id, name: g.name, members: ['me'], amount: 0, icon: Users, tint: 'sage' }] : [];
       });
       if (active) setUserGroups(loadedGroups);
