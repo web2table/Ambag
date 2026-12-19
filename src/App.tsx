@@ -173,7 +173,7 @@ function Dashboard() {
         rows.push({
           groupId, groupName: groupNames.get(groupId) ?? 'Group',
           counterpartyId, counterpartyName: '',
-          direction: debtor === userId ? 'owes' : 'owed',
+          direction: debtor === userId ? 'owed' : 'owes',
           amount: Math.abs(net)
         });
       }
