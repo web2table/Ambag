@@ -12,25 +12,11 @@ type Expense = {
 };
 
 const people: Member[] = [
-  { id: 'me', name: 'You', initials: 'JR', color: '#d9e8d8' },
-  { id: 'ana', name: 'Ana', initials: 'AM', color: '#f1dfcf' },
-  { id: 'miguel', name: 'Miguel', initials: 'MC', color: '#dce3f1' },
-  { id: 'bea', name: 'Bea', initials: 'BS', color: '#f0dce7' },
-  { id: 'mom', name: 'Mom', initials: 'M', color: '#e8e4d5' },
+  { id: 'me', name: 'You', initials: 'Y', color: '#d9e8d8' },
 ];
 
-const groups = [
-  { name: 'Family', members: ['me', 'ana', 'mom'], amount: 5710, icon: House, tint: 'sage' },
-  { name: 'Barkada', members: ['me', 'ana', 'miguel', 'bea'], amount: 960, icon: Users, tint: 'peach' },
-  { name: 'Tagaytay trip', members: ['me', 'miguel', 'bea'], amount: 1800, icon: Plane, tint: 'blue' },
-];
-
-const initialExpenses: Expense[] = [
-  { id: 1, title: 'Dinner at Manam', group: 'Family', category: 'Food', amount: 2450, paidBy: 'me', date: 'Today', participants: ['me', 'ana', 'mom'], shares: { me: 816.67, ana: 816.67, mom: 816.66 } },
-  { id: 2, title: 'Gas and toll', group: 'Tagaytay trip', category: 'Transport', amount: 1800, paidBy: 'miguel', date: 'Yesterday', participants: ['me', 'miguel', 'bea'], shares: { me: 600, miguel: 600, bea: 600 } },
-  { id: 3, title: 'Weekly groceries', group: 'Family', category: 'Groceries', amount: 3260, paidBy: 'mom', date: 'Dec 16', participants: ['me', 'ana', 'mom'], shares: { me: 1086.67, ana: 1086.67, mom: 1086.66 } },
-  { id: 4, title: 'Movie tickets', group: 'Barkada', category: 'Food', amount: 960, paidBy: 'ana', date: 'Dec 15', participants: ['me', 'ana', 'miguel', 'bea'], shares: { me: 240, ana: 240, miguel: 240, bea: 240 } },
-];
+const groups: { name: string; members: string[]; amount: number; icon: typeof Users; tint: string }[] = [];
+const initialExpenses: Expense[] = [];
 
 const money = (n: number) => '₱' + n.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const person = (id: string) => people.find(p => p.id === id)!;
@@ -57,8 +43,8 @@ function ExpenseRow({ expense, onClick }: { expense: Expense; onClick: () => voi
 
 export default function App() {
   const [tab, setTab] = useState('Home');
-  const [expenses, setExpenses] = useState(initialExpenses);
-  const [userGroups, setUserGroups] = useState(groups);
+  const [expenses, setExpenses] = useState<Expense[]>(initialExpenses);
+  const [userGroups, setUserGroups] = useState<typeof groups>(groups);
   const [showCreateGroup, setShowCreateGroup] = useState(false);
   const [newGroupName, setNewGroupName] = useState('');
   const [newGroupMembers, setNewGroupMembers] = useState(['me']);
@@ -67,16 +53,16 @@ export default function App() {
   const [detail, setDetail] = useState('');
   const [title, setTitle] = useState('');
   const [amount, setAmount] = useState('');
-  const [group, setGroup] = useState('Family');
+  const [group, setGroup] = useState('');
   const [category, setCategory] = useState('Food');
   const [payer, setPayer] = useState('me');
-  const [participants, setParticipants] = useState(['me', 'ana', 'mom']);
+  const [participants, setParticipants] = useState<string[]>(['me']);
   const [split, setSplit] = useState('Equal');
   const [customShares, setCustomShares] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState('');
   const [search, setSearch] = useState('');
 
-  const activeGroup = userGroups.find(g => g.name === group) ?? userGroups[0];
+  const activeGroup = userGroups.find(g => g.name === group);
   const amountCents = Math.round((Number(amount) || 0) * 100);
   const equalCents = participants.length ? Math.floor(amountCents / participants.length) : 0;
   const equalRemainder = participants.length ? amountCents % participants.length : 0;
@@ -89,14 +75,14 @@ export default function App() {
   const customValue = (id: string) => Number(customShares[id] || 0);
 
   const paid = expenses.filter(e => e.paidBy === 'me').reduce((s, e) => s + e.amount, 0);
-  const share = expenses.filter(e => e.participants.includes('me')).reduce((s, e) => s + e.amount / e.participants.length, 0);
+  const share = expenses.reduce((s, e) => s + (e.shares.me ?? 0), 0);
   const net = paid - share;
 
   const saveExpense = () => {
     const value = Number(amount);
     if (!title.trim()) { setFormError('Add a description for this expense.'); return; }
     if (!Number.isFinite(value) || value <= 0) { setFormError('Enter an amount greater than zero.'); return; }
-    if (participants.length === 0) { setFormError('Choose at least one participant.'); return; }
+    if (!group || !userGroups.some(g => g.name === group)) { setFormError('Create or select a group first.'); return; }\n    if (participants.length === 0) { setFormError('Choose at least one participant.'); return; }
     if (split === 'Custom' && customCents !== amountCents) {
       setFormError(`Your split must total ${money(amountCents / 100)}. It currently totals ${money(customCents / 100)}.`);
       return;
@@ -124,11 +110,11 @@ export default function App() {
       <main className="main-content">
         {tab === 'Home' && <>
           <p className="eyebrow">YOUR SHARED SPACE</p>
-          <h1>Good morning, Jorel <span className="spark">✳</span></h1>
+          <h1>Welcome to Ambag <span className="spark">✳</span></h1>
           <p className="muted">Here's what's happening with your people.</p>
 
           <section className="balance-card">
-            <div className="balance-top"><span>YOUR NET BALANCE</span><span className="balance-badge">↗ This month</span></div>
+            <div className="balance-top"><span>YOUR NET BALANCE</span><span className="balance-badge">Your overview</span></div>
             <div className="balance-value">{money(net)}</div>
             <p className="balance-note">{net >= 0 ? 'You are owed by your group' : 'You owe your group'}</p>
             <div className="balance-divider" />
@@ -151,7 +137,7 @@ export default function App() {
 
           <section className="section">
             <div className="section-heading"><div><p className="eyebrow">KEEP TRACK</p><h2>Recent activity</h2></div><button className="text-button" onClick={() => setTab('Groups')}>View all <ChevronRight size={15}/></button></div>
-            <div className="activity-list">{expenses.slice(0, 5).map(e => <ExpenseRow key={e.id} expense={e} onClick={() => setDetail(e.group)} />)}</div>
+            <div className="activity-list">{expenses.slice(0, 5).map(e => <ExpenseRow key={e.id} expense={e} onClick={() => setDetail(e.group)} />)}{expenses.length === 0 && <p className="empty-state">No expenses yet. Add your first shared expense when you're ready.</p>}</div>
           </section>
           <button className="floating-add" onClick={() => setShowAdd(true)}><Plus size={20}/> Add expense</button>
         </>}
@@ -179,9 +165,9 @@ export default function App() {
 
         {tab === 'Profile' && <>
           <div className="page-heading"><p className="eyebrow">YOUR ACCOUNT</p><h1>Profile</h1></div>
-          <div className="profile-card"><span className="profile-avatar">JR</span><h2>Jorel Somoza</h2><p>jorel@example.com</p><small>DEMO PROFILE</small></div>
+          <div className="profile-card"><span className="profile-avatar">Y</span><h2>Your profile</h2><p>Sign-in and account details will appear here.</p><small>NOT SIGNED IN</small></div>
           <div className="settings-list">
-            {[{icon: Bell, label: 'Notifications'}, {icon: Receipt, label: 'Expense preferences'}, {icon: Settings, label: 'App settings'}, {icon: LogOut, label: 'Sign out'}].map(item => <button key={item.label} onClick={() => alert(item.label + ' will be available later.')}><item.icon size={19}/><b>{item.label}</b><ChevronRight size={18}/></button>)}
+            {[{icon: Bell, label: 'Notifications'}, {icon: Receipt, label: 'Expense preferences'}, {icon: Settings, label: 'App settings'}, {icon: LogOut, label: 'Sign out'}].map(item => <button key={item.label} onClick={() => alert('Account setup will be available when authentication is connected.')}><item.icon size={19}/><b>{item.label}</b><ChevronRight size={18}/></button>)}
           </div>
         </>}
 
@@ -198,10 +184,10 @@ export default function App() {
           <div className="sheet-heading"><div><p className="eyebrow">SHARE THE COST</p><h2>Add an expense</h2></div><button className="icon-button" onClick={() => { setShowAdd(false); setFormError(''); }}><X size={20}/></button></div>
           <label className="field-label">What was it for?</label><input className="field" placeholder="e.g. Dinner, groceries, gas..." value={title} onChange={e => { setTitle(e.target.value); setFormError(''); }}/>
           <label className="field-label">Amount</label><div className="amount-field"><b>₱</b><input type="number" min="0" step="0.01" inputMode="decimal" placeholder="0.00" value={amount} onChange={e => { setAmount(e.target.value); setFormError(''); }}/></div>
-          <label className="field-label">Group</label><select className="field" value={group} onChange={e => { const next = e.target.value; setGroup(next); setParticipants(userGroups.find(g => g.name === next)?.members ?? []); setCustomShares({}); setFormError(''); }}>{userGroups.map(g => <option key={g.name}>{g.name}</option>)}</select>
+          <label className="field-label">Group</label>{userGroups.length ? <select className="field" value={group} onChange={e => { const next = e.target.value; setGroup(next); setParticipants(userGroups.find(g => g.name === next)?.members ?? []); setCustomShares({}); setFormError(''); }}>{userGroups.map(g => <option key={g.name} value={g.name}>{g.name}</option>)}</select> : <button type="button" className="outline-button" onClick={() => { setShowAdd(false); setShowCreateGroup(true); }}>Create your first group</button>}
           <label className="field-label">Category</label><div className="choice-list">{['Food','Transport','Groceries','Home','Travel','Other'].map(c => <button key={c} className={category === c ? 'chosen' : ''} onClick={() => setCategory(c)}>{c}</button>)}</div>
           <label className="field-label">Paid by</label><div className="choice-list">{people.map(p => <button key={p.id} className={payer === p.id ? 'chosen' : ''} onClick={() => setPayer(p.id)}><i style={{background:p.color}}>{p.initials}</i>{p.name}</button>)}</div>
-          <label className="field-label">Who was involved?</label><div className="choice-list">{people.filter(p => activeGroup.members.includes(p.id)).map(p => <button key={p.id} className={participants.includes(p.id) ? 'chosen' : ''} onClick={() => { setParticipants(old => old.includes(p.id) ? old.filter(id => id !== p.id) : [...old, p.id]); setCustomShares(old => { const next = { ...old }; delete next[p.id]; return next; }); setFormError(''); }}>{p.name}{participants.includes(p.id) && <Check size={13}/>}</button>)}</div>
+          <label className="field-label">Who was involved?</label><div className="choice-list">{people.filter(p => activeGroup?.members.includes(p.id)).map(p => <button key={p.id} className={participants.includes(p.id) ? 'chosen' : ''} onClick={() => { setParticipants(old => old.includes(p.id) ? old.filter(id => id !== p.id) : [...old, p.id]); setCustomShares(old => { const next = { ...old }; delete next[p.id]; return next; }); setFormError(''); }}>{p.name}{participants.includes(p.id) && <Check size={13}/>}</button>)}</div>
           <label className="field-label">Split method</label><div className="split-toggle"><button className={split === 'Equal' ? 'chosen' : ''} onClick={() => { setSplit('Equal'); setFormError(''); }}>Split equally</button><button className={split === 'Custom' ? 'chosen' : ''} onClick={() => { setSplit('Custom'); setFormError(''); }}>Custom split</button></div>
           {split === 'Equal' ? <div className="split-breakdown">
             {participants.map(id => <div className="split-person" key={id}><span>{person(id).initials}</span><b>{person(id).name}</b><strong>{money(equalShare(id))}</strong></div>)}
