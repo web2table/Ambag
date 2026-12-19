@@ -405,3 +405,25 @@ button:focus-visible {
 .group-member-manage-row .grow small { color: #89928b; font-size: 10px; overflow-wrap: anywhere; }
 .remove-member-button { color: #a65b4d; font-size: 11px; white-space: nowrap; }
 .remove-member-button:disabled { opacity: .55; cursor: wait; }
+
+
+.expense-delete-button {
+  width: 100%;
+  min-height: 46px;
+  margin: 10px 0 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1px solid #e7c9c3;
+  border-radius: 12px;
+  background: transparent;
+  color: #a64f43;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.expense-delete-button:focus,
+.expense-delete-button:focus-visible { outline: none; box-shadow: none; }
