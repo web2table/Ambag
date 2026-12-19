@@ -494,7 +494,9 @@ function Dashboard() {
               {paymentError && !showPayment && <p className="form-error" role="alert">{paymentError}</p>}
             </div>
           </div>
-          <h3 className="subheading">Invite people</h3>
+          <details className="invite-accordion">
+            <summary><span><Users size={16}/> Invite people</span><ChevronDown size={17}/></summary>
+            <div className="invite-accordion-content">
           <label className="field-label">Email address</label>
           <input className="field" type="email" placeholder="friend@example.com" value={inviteEmail} onChange={e => {setInviteEmail(e.target.value);setInviteError('');setInviteNotice('');}}/>
           <button className="outline-button full" disabled={inviteBusy || !inviteEmail.trim()} onClick={() => {
@@ -531,6 +533,8 @@ function Dashboard() {
           {inviteLink && <div className="invite-link"><input className="field" readOnly value={inviteLink}/><button className="icon-button invite-copy-button" aria-label="Copy invitation link" title="Copy link" onClick={() => {void navigator.clipboard.writeText(inviteLink);setInviteNotice('Invite link copied.');}}><Copy size={17}/></button></div>}
           {inviteNotice && <p className="success-note">{inviteNotice}</p>}
           {inviteError && <p className="form-error" role="alert">{inviteError}</p>}
+            </div>
+          </details>
         </section> : <>
           <div className="page-heading"><p className="eyebrow">YOUR PEOPLE</p><h1>Your groups</h1><p className="muted">Keep shared plans and expenses together.</p></div>
           <div className="search-field"><Search size={17}/><input placeholder="Search groups" value={search} onChange={e => setSearch(e.target.value)}/></div>
