@@ -197,12 +197,17 @@
 /* Group overview should use the full content width, matching the other tabs. */
 .group-detail-page {
   display: block;
-  width: 100%;
+  width: calc(100% + 42px);
   max-width: none;
   min-width: 0;
-  margin-inline: 0;
+  margin-inline: -21px;
+  padding-inline: 21px;
   justify-self: stretch;
 }
 .group-detail-page > * {
   max-width: none;
 }
+
+/* The payer menu is fixed to the trigger so the scrollable expense sheet cannot clip it. */
+.custom-select-menu { position: fixed; }
+.custom-select-empty { margin:0; padding:12px 10px; color:#829187; font-size:12px; }
