@@ -136,3 +136,50 @@
 .invite-accordion-content { padding: 0 0 16px; }
 .invite-accordion-content > .field,
 .invite-accordion-content > .outline-button { margin-bottom: 10px; }
+
+
+/* Unified, responsive group financial summary */
+.group-detail-page .group-financial-summary {
+  width: 100%;
+  box-sizing: border-box;
+  margin: 0 0 22px;
+  padding: 16px;
+  border: 1px solid #e4e9df;
+  border-radius: 15px;
+  background: #edf2e9;
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+}
+.group-financial-summary .financial-summary-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  min-width: 0;
+}
+.financial-summary-row > span {
+  color: #718176;
+  font-size: 11px;
+  font-weight: 650;
+  flex: 0 0 auto;
+}
+.financial-summary-row > b {
+  color: #234a37;
+  font: 800 18px Manrope, sans-serif;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+.group-financial-summary .financial-summary-divider {
+  height: 1px;
+  background: #dce5da;
+  width: 100%;
+}
+.group-financial-summary .balance-summary-row > b {
+  font-size: 16px;
+}
+@media (max-width: 380px) {
+  .group-detail-page .group-financial-summary { padding: 13px; }
+  .financial-summary-row > b { font-size: 16px; }
+  .group-financial-summary .balance-summary-row > b { font-size: 14px; }
+}
