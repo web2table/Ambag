@@ -392,7 +392,7 @@ function Dashboard() {
           <section className="section">
             <div className="section-heading"><div><p className="eyebrow">YOUR CIRCLES</p><h2>Groups you're in</h2></div><button className="text-button" onClick={() => setTab('Groups')}>See all <ChevronRight size={15}/></button></div>
             <div className="group-scroll">
-              {userGroups.map(g => <button className="group-card" key={g.name} onClick={() => setDetail(g.name)}>
+              {userGroups.map(g => <button className="group-card" key={g.name} onClick={() => { setTab('Groups'); setDetail(g.name); }}>
                 <span className={`group-icon ${g.tint}`}><g.icon size={20}/></span>
                 <b>{g.name}</b><small>{g.members.length} members</small><strong>{money(g.amount)}</strong>
                 <span className="avatar-stack">{g.members.slice(0, 3).map(id => <i key={id} style={{ background: person(id).color }}>{person(id).initials}</i>)}</span>
@@ -402,45 +402,12 @@ function Dashboard() {
 
           <section className="section">
             <div className="section-heading"><div><p className="eyebrow">KEEP TRACK</p><h2>Recent activity</h2></div><button className="text-button" onClick={() => setTab('Groups')}>View all <ChevronRight size={15}/></button></div>
-            <div className="activity-list">{expenses.slice(0, 5).map(e => <ExpenseRow key={e.id} expense={e} getPersonName={id => memberDirectory.find(m => m.id === id)?.name ?? 'Member'} onClick={() => setDetail(e.group)} />)}{expenses.length === 0 && <p className="empty-state">No expenses yet. Add your first shared expense when you're ready.</p>}</div>
+            <div className="activity-list">{expenses.slice(0, 5).map(e => <ExpenseRow key={e.id} expense={e} getPersonName={id => memberDirectory.find(m => m.id === id)?.name ?? 'Member'} onClick={() => { setTab('Groups'); setDetail(e.group); }} />)}{expenses.length === 0 && <p className="empty-state">No expenses yet. Add your first shared expense when you're ready.</p>}</div>
           </section>
           <button className="floating-add" onClick={openAddExpense}><Plus size={20}/> Add expense</button>
         </>}
 
-        {tab === 'Groups' && <>
-          <div className="page-heading"><p className="eyebrow">YOUR PEOPLE</p><h1>Your groups</h1><p className="muted">Keep shared plans and expenses together.</p></div>
-          <div className="search-field"><Search size={17}/><input placeholder="Search groups" value={search} onChange={e => setSearch(e.target.value)}/></div>
-          <div className="group-list">
-            {userGroups.filter(g => g.name.toLowerCase().includes(search.toLowerCase())).map(g => <button className="group-list-row" key={g.name} onClick={() => setDetail(g.name)}>
-              <span className={`group-icon ${g.tint}`}><g.icon size={20}/></span><span className="grow"><b>{g.name}</b><small>{g.members.length} members · {money(g.amount)} total</small></span><ChevronRight size={18}/>
-            </button>)}
-          </div>
-          <button className="outline-button" onClick={() => { setNewGroupName(''); setNewGroupMembers(['me']); setGroupError(''); setShowCreateGroup(true); }}><Plus size={17}/> Create a group</button>
-        </>}
-
-        {tab === 'Balances' && <>
-          <div className="page-heading"><p className="eyebrow">SETTLE UP</p><h1>Balances</h1><p className="muted">A clear picture of who owes what.</p></div>
-          <h3 className="subheading">Balances by group</h3>
-          <p className="muted">Open a group to see its expenses and member balances. Each group is tracked separately.</p>
-          <div className="group-list" style={{marginTop:14}}>
-            {userGroups.map(g => <button className="group-list-row" key={g.id} onClick={() => setDetail(g.name)}>
-              <span className={`group-icon ${g.tint}`}><g.icon size={20}/></span>
-              <span className="grow"><b>{g.name}</b><small>{expenses.filter(e => e.groupId === g.id).length} expenses · {money(g.amount)} total recorded</small></span>
-              <ChevronRight size={18}/>
-            </button>)}
-            {userGroups.length === 0 && <p className="empty-state">Create or join a group to see its balances here.</p>}
-          </div>
-        </>}
-
-        {tab === 'Profile' && <>
-          <div className="page-heading"><p className="eyebrow">YOUR ACCOUNT</p><h1>Profile</h1></div>
-          <div className="profile-card"><img className="profile-photo" src={user?.user_metadata?.avatar_url || user?.user_metadata?.picture || ''} alt=""/><h2>{user?.user_metadata?.full_name || user?.user_metadata?.name || user?.email?.split('@')[0] || 'Ambag member'}</h2><p>{user?.email}</p><small>GOOGLE ACCOUNT</small></div>
-          <div className="settings-list">
-            {[{icon: Bell, label: 'Notifications'}, {icon: Receipt, label: 'Expense preferences'}, {icon: Settings, label: 'App settings'}, {icon: LogOut, label: 'Sign out'}].map(item => <button key={item.label} onClick={() => item.label === 'Sign out' ? signOut() : alert('This setting will be available in a later update.')}><item.icon size={19}/><b>{item.label}</b><ChevronRight size={18}/></button>)}
-          </div>
-        </>}
-
-        {detail && <section className="group-detail-page">
+        {tab === 'Groups' && (detail ? <section className="group-detail-page">
           <div className="sheet-heading"><div><p className="eyebrow">GROUP OVERVIEW</p><h1>{detail}</h1></div><button className="icon-button" onClick={() => setDetail('')} aria-label="Back to groups"><X size={20}/></button></div>
           <div className="detail-total"><small>TOTAL EXPENSES</small><b>{money(expenses.filter(e => e.group === detail).reduce((s, e) => s + e.amount, 0))}</b></div>
           <h3 className="subheading">Recent expenses</h3>
@@ -575,7 +542,38 @@ function Dashboard() {
           {inviteLink && <div className="invite-link"><input className="field" readOnly value={inviteLink}/><button className="icon-button invite-copy-button" aria-label="Copy invitation link" title="Copy link" onClick={() => {void navigator.clipboard.writeText(inviteLink);setInviteNotice('Invite link copied.');}}><Copy size={17}/></button></div>}
           {inviteNotice && <p className="success-note">{inviteNotice}</p>}
           {inviteError && <p className="form-error" role="alert">{inviteError}</p>}
-        </section>}
+        </section> : <>
+          <div className="page-heading"><p className="eyebrow">YOUR PEOPLE</p><h1>Your groups</h1><p className="muted">Keep shared plans and expenses together.</p></div>
+          <div className="search-field"><Search size={17}/><input placeholder="Search groups" value={search} onChange={e => setSearch(e.target.value)}/></div>
+          <div className="group-list">
+            {userGroups.filter(g => g.name.toLowerCase().includes(search.toLowerCase())).map(g => <button className="group-list-row" key={g.name} onClick={() => setDetail(g.name)}>
+              <span className={`group-icon ${g.tint}`}><g.icon size={20}/></span><span className="grow"><b>{g.name}</b><small>{g.members.length} members · {money(g.amount)} total</small></span><ChevronRight size={18}/>
+            </button>)}
+          </div>
+          <button className="outline-button" onClick={() => { setNewGroupName(''); setNewGroupMembers(['me']); setGroupError(''); setShowCreateGroup(true); }}><Plus size={17}/> Create a group</button>
+        </>)}
+
+        {tab === 'Balances' && <>
+          <div className="page-heading"><p className="eyebrow">SETTLE UP</p><h1>Balances</h1><p className="muted">A clear picture of who owes what.</p></div>
+          <h3 className="subheading">Balances by group</h3>
+          <p className="muted">Open a group to see its expenses and member balances. Each group is tracked separately.</p>
+          <div className="group-list" style={{marginTop:14}}>
+            {userGroups.map(g => <button className="group-list-row" key={g.id} onClick={() => setDetail(g.name)}>
+              <span className={`group-icon ${g.tint}`}><g.icon size={20}/></span>
+              <span className="grow"><b>{g.name}</b><small>{expenses.filter(e => e.groupId === g.id).length} expenses · {money(g.amount)} total recorded</small></span>
+              <ChevronRight size={18}/>
+            </button>)}
+            {userGroups.length === 0 && <p className="empty-state">Create or join a group to see its balances here.</p>}
+          </div>
+        </>}
+
+        {tab === 'Profile' && <>
+          <div className="page-heading"><p className="eyebrow">YOUR ACCOUNT</p><h1>Profile</h1></div>
+          <div className="profile-card"><img className="profile-photo" src={user?.user_metadata?.avatar_url || user?.user_metadata?.picture || ''} alt=""/><h2>{user?.user_metadata?.full_name || user?.user_metadata?.name || user?.email?.split('@')[0] || 'Ambag member'}</h2><p>{user?.email}</p><small>GOOGLE ACCOUNT</small></div>
+          <div className="settings-list">
+            {[{icon: Bell, label: 'Notifications'}, {icon: Receipt, label: 'Expense preferences'}, {icon: Settings, label: 'App settings'}, {icon: LogOut, label: 'Sign out'}].map(item => <button key={item.label} onClick={() => item.label === 'Sign out' ? signOut() : alert('This setting will be available in a later update.')}><item.icon size={19}/><b>{item.label}</b><ChevronRight size={18}/></button>)}
+          </div>
+        </>}
 
         {showAdd && <div className="overlay" onClick={() => setShowAdd(false)}><div className="sheet add-sheet" onClick={e => e.stopPropagation()}>
           <div className="sheet-heading"><div><p className="eyebrow">SHARE THE COST</p><h2>Add an expense</h2></div><button className="icon-button" onClick={() => { setShowAdd(false); setFormError(''); }}><X size={20}/></button></div>
