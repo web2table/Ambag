@@ -592,7 +592,8 @@ function Dashboard() {
             </div>}
           </div> : <button type="button" className="outline-button" onClick={() => { setShowAdd(false); setGroupDropdownOpen(false); setShowCreateGroup(true); }}>Create your first group</button>}
           <label className="field-label">Category</label><div className="choice-list">{['Food','Transport','Groceries','Home','Travel','Other'].map(c => <button key={c} className={category === c ? 'chosen' : ''} onClick={() => setCategory(c)}>{c}</button>)}</div>
-          <label className="field-label">Paid by</label><div className="choice-list">{activeGroupPeople.map(p => <button key={p.id} className={payer === p.id ? 'chosen' : ''} onClick={() => setPayer(p.id)}><i style={{background:p.color}}>{p.initials}</i>{p.name}</button>)}</div>
+          <label className="field-label">Paid by</label>
+          <StyledDropdown value={payer} onChange={setPayer} placeholder="Choose who paid" options={activeGroupPeople.map(p => ({ value: p.id, label: p.name }))}/>
           <label className="field-label">Who was involved?</label><div className="choice-list">{activeGroupPeople.map(p => <button key={p.id} className={participants.includes(p.id) ? 'chosen' : ''} onClick={() => { setParticipants(old => old.includes(p.id) ? old.filter(id => id !== p.id) : [...old, p.id]); setCustomShares(old => { const next = { ...old }; delete next[p.id]; return next; }); setFormError(''); }}>{p.name}{participants.includes(p.id) && <Check size={13}/>}</button>)}</div>
           <label className="field-label">Split method</label><div className="split-toggle"><button className={split === 'Equal' ? 'chosen' : ''} onClick={() => { setSplit('Equal'); setFormError(''); }}>Split equally</button><button className={split === 'Custom' ? 'chosen' : ''} onClick={() => { setSplit('Custom'); setFormError(''); }}>Custom split</button></div>
           {split === 'Equal' ? <div className="split-breakdown">
