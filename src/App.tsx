@@ -158,8 +158,14 @@ function Dashboard() {
       setDataError('');
       setInviteNotice(`You joined ${accepted.group_name}!`);
       setTab('Groups');
-      const {data:membership} = await supabase.from('group_members').select('group_id, groups(id,name)').eq('user_id',userId);
-      const loaded = (membership ?? []).flatMap((row:any) => { const g=Array.isArray(row.groups)?row.groups[0]:row.groups; return g?[{id:g.id,name:g.name,members:['me'],amount:0,icon:Users,tint:'sage'}]:[]; });
+      const {data:membership, error:membershipError} = await supabase.from('group_members').select('group_id').eq('user_id',userId);
+      if (membershipError) { setDataError(membershipError.message); return; }
+      const ids = [...new Set((membership ?? []).map((row:any) => row.group_id).filter(Boolean))];
+      const {data:groups, error:groupsError} = ids.length
+        ? await supabase.from('groups').select('id,name').in('id',ids)
+        : {data:[],error:null};
+      if (groupsError) { setDataError(groupsError.message); return; }
+      const loaded = (groups ?? []).map((g:any) => ({id:g.id,name:g.name,members:['me'],amount:0,icon:Users,tint:'sage'}));
       setUserGroups(loaded);
     })();
     return () => { active = false; };
