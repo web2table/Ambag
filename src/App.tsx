@@ -38,7 +38,7 @@ function StyledDropdown({ value, onChange, options, placeholder }: { value: stri
   </div>;
 }
 
-function ExpenseRow({ expense, onClick }: { expense: Expense; onClick: () => void }) {
+function ExpenseRow({ expense, onClick, getPersonName }: { expense: Expense; onClick: () => void; getPersonName: (id: string) => string }) {
   const Icon = expense.category === 'Food' ? Utensils :
     expense.category === 'Transport' ? Car :
     expense.category === 'Groceries' ? ShoppingBasket : House;
@@ -48,7 +48,7 @@ function ExpenseRow({ expense, onClick }: { expense: Expense; onClick: () => voi
       <span className="expense-icon"><Icon size={19} /></span>
       <span className="expense-info">
         <b>{expense.title}</b>
-        <small>{expense.group} · {person(expense.paidBy).name} paid · {expense.date}</small>
+        <small>{expense.group} · {getPersonName(expense.paidBy)} paid · {expense.date}</small>
       </span>
       <span className="expense-amount">
         <b>{money(expense.amount)}</b><small>{expense.participants.length} people</small>
@@ -248,8 +248,8 @@ function Dashboard() {
       const loadedExpenses: Expense[] = (rows ?? []).map((row: any) => {
         const splits = splitsByExpense.get(row.id) ?? [];
         const mySplit = splits.find((s: any) => s.user_id === userId);
-        const shares: Record<string, number> = mySplit ? { me: Number(mySplit.share_amount) } : {};
-        return { id: row.id, groupId: row.group_id, title: row.title, group: groupById.get(row.group_id)?.name ?? 'Group', category: row.category ?? 'Other', amount: Number(row.amount), paidBy: row.paid_by === userId ? 'me' : 'me', date: row.expense_date, participants: splits.map((s: any) => s.user_id === userId ? 'me' : s.user_id), shares };
+        const shares: Record<string, number> = Object.fromEntries(splits.map((s:any) => [s.user_id === userId ? 'me' : s.user_id, Number(s.share_amount)]));
+        return { id: row.id, groupId: row.group_id, title: row.title, group: groupById.get(row.group_id)?.name ?? 'Group', category: row.category ?? 'Other', amount: Number(row.amount), paidBy: row.paid_by === userId ? 'me' : row.paid_by, date: row.expense_date, participants: splits.map((s: any) => s.user_id === userId ? 'me' : s.user_id), shares };
       });
       if (active) {
         setExpenses(loadedExpenses);
@@ -304,6 +304,21 @@ function Dashboard() {
     })();
   };
 
+  const openAddExpense = () => {
+    const selected = userGroups.find(g => g.name === group) ?? userGroups[0];
+    if (selected) {
+      setGroup(selected.name);
+      setParticipants([...selected.members]);
+      setCustomShares({});
+    } else {
+      setGroup('');
+      setParticipants(['me']);
+    }
+    setPayer('me');
+    setFormError('');
+    setShowAdd(true);
+  };
+
   const navigation = [
     { label: 'Home', icon: Home }, { label: 'Groups', icon: Users },
     { label: 'Add', icon: Plus }, { label: 'Balances', icon: Wallet },
@@ -345,9 +360,9 @@ function Dashboard() {
 
           <section className="section">
             <div className="section-heading"><div><p className="eyebrow">KEEP TRACK</p><h2>Recent activity</h2></div><button className="text-button" onClick={() => setTab('Groups')}>View all <ChevronRight size={15}/></button></div>
-            <div className="activity-list">{expenses.slice(0, 5).map(e => <ExpenseRow key={e.id} expense={e} onClick={() => setDetail(e.group)} />)}{expenses.length === 0 && <p className="empty-state">No expenses yet. Add your first shared expense when you're ready.</p>}</div>
+            <div className="activity-list">{expenses.slice(0, 5).map(e => <ExpenseRow key={e.id} expense={e} getPersonName={id => memberDirectory.find(m => m.id === id)?.name ?? 'Member'} onClick={() => setDetail(e.group)} />)}{expenses.length === 0 && <p className="empty-state">No expenses yet. Add your first shared expense when you're ready.</p>}</div>
           </section>
-          <button className="floating-add" onClick={() => setShowAdd(true)}><Plus size={20}/> Add expense</button>
+          <button className="floating-add" onClick={openAddExpense}><Plus size={20}/> Add expense</button>
         </>}
 
         {tab === 'Groups' && <>
@@ -557,7 +572,7 @@ function Dashboard() {
         }}>Create group <Check size={17}/></button>
       </div></div>}
 
-      <nav className="bottom-nav">{navigation.map(item => <button key={item.label} className={tab === item.label ? 'active' : ''} onClick={() => item.label === 'Add' ? setShowAdd(true) : setTab(item.label)}><item.icon size={21}/><small>{item.label}</small></button>)}</nav>
+      <nav className="bottom-nav">{navigation.map(item => <button key={item.label} className={tab === item.label ? 'active' : ''} onClick={() => item.label === 'Add' ? openAddExpense() : setTab(item.label)}><item.icon size={21}/><small>{item.label}</small></button>)}</nav>
     </div>
   );
 }
