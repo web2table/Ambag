@@ -94,3 +94,19 @@
 .ambag-hero-attribution{font-size:11px;font-weight:600;color:#dce8dc;margin-top:5px}
 .ambag-hero h2{max-width:290px;margin:0;font:800 clamp(21px,6vw,27px)/1.18 Manrope,sans-serif;letter-spacing:-.8px;color:#fff}
 .ambag-hero-mark{position:absolute;right:19px;bottom:15px;color:#d6e5d4;font-size:25px;opacity:.8}
+
+
+/* Recipient-confirmed repayments */
+.settlement-section{margin-top:24px}
+.settlement-section .section-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.payment-form{display:flex;flex-direction:column;gap:8px;padding:15px;margin:10px 0 16px;border:1px solid var(--line,#e8e9e2);border-radius:16px;background:#fbfaf6}
+.payment-form .field-label{margin-top:5px}
+.payment-form .field{width:100%;min-width:0}
+.payment-list{display:flex;flex-direction:column;gap:10px}
+.payment-request{display:flex;flex-direction:column;gap:12px;padding:14px;border-radius:14px;background:#eef3eb;border:1px solid #dce7da}
+.payment-request>div:first-child{display:flex;flex-direction:column;gap:4px}
+.payment-request small{font-size:11px;color:#778078}
+.payment-actions{display:flex;align-items:center;gap:10px}
+.payment-actions .primary-button{padding:9px 16px}
+.confirmed-payment-total{display:flex;justify-content:space-between;align-items:center;padding:12px 2px;border-top:1px solid #e8e9e2;font-size:12px}
+.confirmed-payment-total b{color:#174b3d;font-size:14px}
