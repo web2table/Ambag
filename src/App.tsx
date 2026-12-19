@@ -58,6 +58,11 @@ function ExpenseRow({ expense, onClick }: { expense: Expense; onClick: () => voi
 export default function App() {
   const [tab, setTab] = useState('Home');
   const [expenses, setExpenses] = useState(initialExpenses);
+  const [userGroups, setUserGroups] = useState(groups);
+  const [showCreateGroup, setShowCreateGroup] = useState(false);
+  const [newGroupName, setNewGroupName] = useState('');
+  const [newGroupMembers, setNewGroupMembers] = useState(['me']);
+  const [groupError, setGroupError] = useState('');
   const [showAdd, setShowAdd] = useState(false);
   const [detail, setDetail] = useState('');
   const [title, setTitle] = useState('');
@@ -71,7 +76,7 @@ export default function App() {
   const [formError, setFormError] = useState('');
   const [search, setSearch] = useState('');
 
-  const activeGroup = groups.find(g => g.name === group) ?? groups[0];
+  const activeGroup = userGroups.find(g => g.name === group) ?? userGroups[0];
   const amountCents = Math.round((Number(amount) || 0) * 100);
   const equalCents = participants.length ? Math.floor(amountCents / participants.length) : 0;
   const equalRemainder = participants.length ? amountCents % participants.length : 0;
@@ -136,7 +141,7 @@ export default function App() {
           <section className="section">
             <div className="section-heading"><div><p className="eyebrow">YOUR CIRCLES</p><h2>Groups you're in</h2></div><button className="text-button" onClick={() => setTab('Groups')}>See all <ChevronRight size={15}/></button></div>
             <div className="group-scroll">
-              {groups.map(g => <button className="group-card" key={g.name} onClick={() => setDetail(g.name)}>
+              {userGroups.map(g => <button className="group-card" key={g.name} onClick={() => setDetail(g.name)}>
                 <span className={`group-icon ${g.tint}`}><g.icon size={20}/></span>
                 <b>{g.name}</b><small>{g.members.length} members</small><strong>{money(g.amount)}</strong>
                 <span className="avatar-stack">{g.members.slice(0, 3).map(id => <i key={id} style={{ background: person(id).color }}>{person(id).initials}</i>)}</span>
@@ -155,11 +160,11 @@ export default function App() {
           <div className="page-heading"><p className="eyebrow">YOUR PEOPLE</p><h1>Your groups</h1><p className="muted">Keep shared plans and expenses together.</p></div>
           <div className="search-field"><Search size={17}/><input placeholder="Search groups" value={search} onChange={e => setSearch(e.target.value)}/></div>
           <div className="group-list">
-            {groups.filter(g => g.name.toLowerCase().includes(search.toLowerCase())).map(g => <button className="group-list-row" key={g.name} onClick={() => setDetail(g.name)}>
+            {userGroups.filter(g => g.name.toLowerCase().includes(search.toLowerCase())).map(g => <button className="group-list-row" key={g.name} onClick={() => setDetail(g.name)}>
               <span className={`group-icon ${g.tint}`}><g.icon size={20}/></span><span className="grow"><b>{g.name}</b><small>{g.members.length} members · {money(g.amount)} total</small></span><ChevronRight size={18}/>
             </button>)}
           </div>
-          <button className="outline-button" onClick={() => alert('Group creation will be implemented in the next UI pass.')}><Plus size={17}/> Create a group</button>
+          <button className="outline-button" onClick={() => { setNewGroupName(''); setNewGroupMembers(['me']); setGroupError(''); setShowCreateGroup(true); }}><Plus size={17}/> Create a group</button>
         </>}
 
         {tab === 'Balances' && <>
@@ -186,14 +191,14 @@ export default function App() {
           <h3 className="subheading">Recent expenses</h3>
           {expenses.filter(e => e.group === detail).map(e => <ExpenseRow key={e.id} expense={e} onClick={() => {}} />)}
           <h3 className="subheading">Members</h3>
-          <div className="member-chips">{(groups.find(g => g.name === detail)?.members ?? []).map(id => <span key={id}>{person(id).initials} · {person(id).name}</span>)}</div>
+          <div className="member-chips">{(userGroups.find(g => g.name === detail)?.members ?? []).map(id => <span key={id}>{person(id).initials} · {person(id).name}</span>)}</div>
         </div></div>}
 
         {showAdd && <div className="overlay" onClick={() => setShowAdd(false)}><div className="sheet add-sheet" onClick={e => e.stopPropagation()}>
           <div className="sheet-heading"><div><p className="eyebrow">SHARE THE COST</p><h2>Add an expense</h2></div><button className="icon-button" onClick={() => { setShowAdd(false); setFormError(''); }}><X size={20}/></button></div>
           <label className="field-label">What was it for?</label><input className="field" placeholder="e.g. Dinner, groceries, gas..." value={title} onChange={e => { setTitle(e.target.value); setFormError(''); }}/>
           <label className="field-label">Amount</label><div className="amount-field"><b>₱</b><input type="number" min="0" step="0.01" inputMode="decimal" placeholder="0.00" value={amount} onChange={e => { setAmount(e.target.value); setFormError(''); }}/></div>
-          <label className="field-label">Group</label><select className="field" value={group} onChange={e => { const next = e.target.value; setGroup(next); setParticipants(groups.find(g => g.name === next)?.members ?? []); setCustomShares({}); setFormError(''); }}>{groups.map(g => <option key={g.name}>{g.name}</option>)}</select>
+          <label className="field-label">Group</label><select className="field" value={group} onChange={e => { const next = e.target.value; setGroup(next); setParticipants(userGroups.find(g => g.name === next)?.members ?? []); setCustomShares({}); setFormError(''); }}>{userGroups.map(g => <option key={g.name}>{g.name}</option>)}</select>
           <label className="field-label">Category</label><div className="choice-list">{['Food','Transport','Groceries','Home','Travel','Other'].map(c => <button key={c} className={category === c ? 'chosen' : ''} onClick={() => setCategory(c)}>{c}</button>)}</div>
           <label className="field-label">Paid by</label><div className="choice-list">{people.map(p => <button key={p.id} className={payer === p.id ? 'chosen' : ''} onClick={() => setPayer(p.id)}><i style={{background:p.color}}>{p.initials}</i>{p.name}</button>)}</div>
           <label className="field-label">Who was involved?</label><div className="choice-list">{people.filter(p => activeGroup.members.includes(p.id)).map(p => <button key={p.id} className={participants.includes(p.id) ? 'chosen' : ''} onClick={() => { setParticipants(old => old.includes(p.id) ? old.filter(id => id !== p.id) : [...old, p.id]); setCustomShares(old => { const next = { ...old }; delete next[p.id]; return next; }); setFormError(''); }}>{p.name}{participants.includes(p.id) && <Check size={13}/>}</button>)}</div>
@@ -210,6 +215,28 @@ export default function App() {
           <button className="primary-button full" disabled={!title.trim() || amountCents <= 0 || participants.length === 0 || !splitMatches} onClick={saveExpense}>Save expense <Check size={17}/></button>
         </div></div>}
       </main>
+
+
+      {showCreateGroup && <div className="overlay" onClick={() => setShowCreateGroup(false)}><div className="sheet create-group-sheet" onClick={e => e.stopPropagation()}>
+        <div className="sheet-heading"><div><p className="eyebrow">START A CIRCLE</p><h2>Create a group</h2></div><button className="icon-button" onClick={() => setShowCreateGroup(false)}><X size={20}/></button></div>
+        <label className="field-label">Group name</label>
+        <input className="field" autoFocus maxLength={40} placeholder="e.g. Weekend trip, Roommates..." value={newGroupName} onChange={e => { setNewGroupName(e.target.value); setGroupError(''); }} />
+        <p className="group-name-hint">Choose any name that makes sense to your group. Use it for trips, family expenses, shared bills, or anything else.</p>
+        <label className="field-label">Add members</label>
+        <div className="choice-list">{people.map(p => <button key={p.id} className={newGroupMembers.includes(p.id) ? 'chosen' : ''} onClick={() => { setNewGroupMembers(old => old.includes(p.id) ? old.filter(id => id !== p.id) : [...old, p.id]); setGroupError(''); }}><i style={{background:p.color}}>{p.initials}</i>{p.name}{newGroupMembers.includes(p.id) && <Check size={13}/>}</button>)}</div>
+        {groupError && <p className="form-error" role="alert">{groupError}</p>}
+        <button className="primary-button full" disabled={!newGroupName.trim() || newGroupMembers.length === 0} onClick={() => {
+          const name = newGroupName.trim();
+          if (!name) { setGroupError('Enter a name for your group.'); return; }
+          if (userGroups.some(g => g.name.toLowerCase() === name.toLowerCase())) { setGroupError('A group with that name already exists. Try another name.'); return; }
+          const created = { name, members: [...newGroupMembers], amount: 0, icon: Users, tint: 'sage' };
+          setUserGroups(old => [...old, created]);
+          setGroup(name);
+          setParticipants([...newGroupMembers]);
+          setShowCreateGroup(false);
+          setTab('Groups');
+        }}>Create group <Check size={17}/></button>
+      </div></div>}
 
       <nav className="bottom-nav">{navigation.map(item => <button key={item.label} className={tab === item.label ? 'active' : ''} onClick={() => item.label === 'Add' ? setShowAdd(true) : setTab(item.label)}><item.icon size={21}/><small>{item.label}</small></button>)}</nav>
     </div>
