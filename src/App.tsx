@@ -427,7 +427,10 @@ function Dashboard() {
               const youOwe = groupPairBalances[`${userId}->${member.id}`] ?? 0;
               const theyOwe = groupPairBalances[`${member.id}->${userId}`] ?? 0;
               return <div className="member-debt-card" key={member.id}>
-                <b>{member.name}</b>
+                <div className="member-debt-heading">
+                  <b>{member.name}</b>
+                  {youOwe > 0.009 ? <button className="text-button member-record-payment" onClick={() => { setPaymentPayee(member.id); setShowPayment(true); setPaymentError(''); }}> <HandCoins size={14}/> Record payment</button> : null}
+                </div>
                 {youOwe > 0.009 ? <p className="balance-negative">You owe {money(youOwe)} to {member.name}</p> : null}
                 {theyOwe > 0.009 ? <p className="balance-positive">{member.name} owes you {money(theyOwe)}</p> : null}
                 {youOwe <= 0.009 && theyOwe <= 0.009 ? <p className="muted">You're settled with {member.name}.</p> : null}
@@ -436,10 +439,10 @@ function Dashboard() {
           </div>
 
           <div className="settlement-section">
-            <div className="section-heading"><h3 className="subheading">Payments</h3><button className="text-button" onClick={() => {setShowPayment(v => !v);setPaymentError('');}}> <HandCoins size={15}/> {showPayment ? 'Cancel' : 'Record payment'}</button></div>
+            <div className="section-heading"><h3 className="subheading">Payments</h3></div>
             {showPayment && <div className="payment-form">
-              <label className="field-label">Paid to</label>
-              <StyledDropdown value={paymentPayee} onChange={setPaymentPayee} placeholder="Choose recipient" options={groupMembers.filter(m => m.id !== userId).map(m => ({ value: m.id, label: m.name }))}/>
+              <p className="payment-recipient-label">Payment to <b>{groupMembers.find(m => m.id === paymentPayee)?.name ?? 'selected member'}</b></p>
+              <button className="text-button payment-cancel" onClick={() => { setShowPayment(false); setPaymentError(''); }}>Cancel</button>
               <label className="field-label">Amount paid</label>
               <div className="amount-field"><b>₱</b><input type="number" min="0.01" step="0.01" inputMode="decimal" placeholder="0.00" value={paymentAmount} onChange={e => setPaymentAmount(e.target.value)}/></div>
               <label className="field-label">Payment method</label>
