@@ -304,18 +304,53 @@ function Dashboard() {
     })();
   };
 
-  const openAddExpense = () => {
+  const openAddExpense = async () => {
+    setFormError('');
+    setPayer('me');
     const selected = userGroups.find(g => g.name === group) ?? userGroups[0];
-    if (selected) {
-      setGroup(selected.name);
-      setParticipants([...selected.members]);
-      setCustomShares({});
-    } else {
+    if (!selected) {
       setGroup('');
       setParticipants(['me']);
+      setShowAdd(true);
+      return;
     }
-    setPayer('me');
-    setFormError('');
+    // Refresh the selected group's membership at the moment the form opens.
+    // This avoids relying on stale or partially-loaded group-card state.
+    const { data: memberships, error: membershipError } = await supabase
+      .from('group_members').select('user_id').eq('group_id', selected.id);
+    if (membershipError) {
+      setFormError(`Couldn't load this group's members: ${membershipError.message}`);
+      setGroup(selected.name);
+      setShowAdd(true);
+      return;
+    }
+    const memberIds = [...new Set((memberships ?? []).map((row:any) => row.user_id as string))];
+    const { data: profiles, error: profileError } = memberIds.length
+      ? await supabase.from('profiles').select('id, display_name, email, avatar_url').in('id', memberIds)
+      : { data: [], error: null };
+    if (profileError) {
+      setFormError(`Couldn't load member profiles: ${profileError.message}`);
+      setGroup(selected.name);
+      setShowAdd(true);
+      return;
+    }
+    const profileById = new Map((profiles ?? []).map((p:any) => [p.id, p]));
+    const refreshedDirectory: Member[] = memberIds.map(id => {
+      const profile:any = profileById.get(id);
+      const isMe = id === userId;
+      const name = isMe ? 'You' : (profile?.display_name || profile?.email?.split('@')[0] || 'Ambag member');
+      return { id: isMe ? 'me' : id, name, initials: name.slice(0,1).toUpperCase(), color: isMe ? '#d9e8d8' : '#e5e9df' };
+    });
+    const refreshedMemberIds = memberIds.map(id => id === userId ? 'me' : id);
+    setMemberDirectory(old => {
+      const byId = new Map(old.map(member => [member.id, member]));
+      refreshedDirectory.forEach(member => byId.set(member.id, member));
+      return [...byId.values()];
+    });
+    setUserGroups(old => old.map(g => g.id === selected.id ? { ...g, members: refreshedMemberIds } : g));
+    setGroup(selected.name);
+    setParticipants(refreshedMemberIds);
+    setCustomShares({});
     setShowAdd(true);
   };
 
