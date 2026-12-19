@@ -736,6 +736,7 @@ function Dashboard() {
                   <span className="group-icon sage"><Users size={18}/></span>
                   <span className="grow"><b>{b.counterpartyName}</b><small>{b.groupName} · {b.direction === 'owes' ? 'Owes you' : 'You owe'}</small></span>
                   <strong className={b.direction === 'owes' ? 'balance-positive' : 'balance-negative'}>{money(b.amount)}</strong>
+                  {b.direction === 'owed' && <span className="balance-settle-action" onClick={e => { e.stopPropagation(); setDetail(b.groupName); setTab('Groups'); setPaymentPayee(b.counterpartyId); setPaymentAmount(''); setPaymentNote(''); setPaymentError(''); setShowPayment(true); }} role="button" tabIndex={0} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); setDetail(b.groupName); setTab('Groups'); setPaymentPayee(b.counterpartyId); setPaymentAmount(''); setPaymentNote(''); setPaymentError(''); setShowPayment(true); } }}>Settle</span>}
                   <ChevronRight size={16}/>
                 </button>)}
                 {personalBalances.length === 0 && !personalBalancesError && <p className="empty-state">You're all caught up. When someone owes you or you owe a group member, it will appear here.</p>}
