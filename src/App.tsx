@@ -109,6 +109,7 @@ function Dashboard() {
   const [groupSettlements, setGroupSettlements] = useState<any[]>([]);
   const [groupNetBalances, setGroupNetBalances] = useState<Record<string, number>>({});
   const [groupPairBalances, setGroupPairBalances] = useState<Record<string, number>>({});
+  const [realtimeRefresh, setRealtimeRefresh] = useState(0);
   const [showPayment, setShowPayment] = useState(false);
   const [paymentPayee, setPaymentPayee] = useState('');
   const [paymentAmount, setPaymentAmount] = useState('');
@@ -184,6 +185,21 @@ function Dashboard() {
       setGroupPairBalances(pairs);
     })();
     return () => { active = false; };
+  }, [detail, userGroups, realtimeRefresh]);
+
+  // Keep the open group's members, expenses, splits, and confirmed repayments in sync
+  // across every signed-in device without requiring a manual refresh.
+  useEffect(() => {
+    const selected = userGroups.find(g => g.name === detail);
+    if (!selected) return;
+    const channel = supabase
+      .channel(`group-live-${selected.id}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'expenses', filter: `group_id=eq.${selected.id}` }, () => setRealtimeRefresh(v => v + 1))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'expense_splits', filter: `group_id=eq.${selected.id}` }, () => setRealtimeRefresh(v => v + 1))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'settlements', filter: `group_id=eq.${selected.id}` }, () => setRealtimeRefresh(v => v + 1))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'group_members', filter: `group_id=eq.${selected.id}` }, () => setRealtimeRefresh(v => v + 1))
+      .subscribe();
+    return () => { void supabase.removeChannel(channel); };
   }, [detail, userGroups]);
 
   useEffect(() => {
