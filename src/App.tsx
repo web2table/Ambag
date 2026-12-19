@@ -205,7 +205,6 @@ function Dashboard() {
         const list = splitsByExpense.get(splitRow.expense_id) ?? [];
         list.push(splitRow); splitsByExpense.set(splitRow.expense_id, list);
       }
-      const groupById = new Map(loadedGroups.map(g => [g.id, g]));
       const loadedExpenses: Expense[] = (rows ?? []).map((row: any) => {
         const splits = splitsByExpense.get(row.id) ?? [];
         const mySplit = splits.find((s: any) => s.user_id === userId);
