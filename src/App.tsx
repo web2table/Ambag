@@ -457,6 +457,14 @@ function Dashboard() {
               </b>
             </div>
           </div>
+          <details className="expense-history-accordion">
+            <summary><span><Receipt size={16}/> Expense history</span><span className="history-count">{expenses.filter(e => e.group === detail).length} {expenses.filter(e => e.group === detail).length === 1 ? 'expense' : 'expenses'} <ChevronDown size={16}/></span></summary>
+            <div className="activity-list">
+              {expenses.filter(e => e.group === detail).map(e => <ExpenseRow key={e.id} expense={e} getPersonName={id => groupMembers.find(m => m.id === id)?.name ?? 'Member'} onClick={() => e.createdBy === userId ? openEditExpense(e) : setInviteNotice('Only the person who created this expense can edit it.')} canEdit={e.createdBy === userId} />)}
+              {expenses.filter(e => e.group === detail).length === 0 && <p className="empty-state">No expenses in this group yet.</p>}
+            </div>
+          </details>
+
           <div className="member-balance-list personal-debts">
             {groupMembers.filter(member => member.id !== userId).map(member => {
               const youOwe = groupPairBalances[`${userId}->${member.id}`] ?? 0;
