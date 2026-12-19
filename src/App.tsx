@@ -2,7 +2,7 @@ import { useState } from 'react';
 import {
   Home, Users, Plus, Wallet, UserRound, Utensils, Car, ShoppingBasket,
   House, Plane, ChevronRight, ChevronDown, Bell, X, Check, Search, HandCoins,
-  Settings, Receipt, LogOut
+  Settings, Receipt, LogOut, ShoppingBag
 } from 'lucide-react';
 
 type Member = { id: string; name: string; initials: string; color: string };
@@ -105,7 +105,7 @@ export default function App() {
   return (
     <div className="app-shell">
       <header className="topbar">
-        <div className="brand"><span className="brand-mark">a.</span><span>ambag</span></div>
+        <div className="brand" aria-label="Ambag"><span className="brand-mark"><span>AM</span><ShoppingBag size={17} strokeWidth={2.4}/></span></div>
         <button className="icon-button notification" aria-label="Notifications"><Bell size={19}/><i /></button>
       </header>
 
