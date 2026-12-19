@@ -68,8 +68,52 @@ function Dashboard() {
   const [customShares, setCustomShares] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState('');
   const [search, setSearch] = useState('');
+  const [groupMembers, setGroupMembers] = useState<{id:string;name:string;email:string;role:string;avatar:string}[]>([]);
+  const [inviteEmail, setInviteEmail] = useState('');
+  const [inviteLink, setInviteLink] = useState('');
+  const [inviteError, setInviteError] = useState('');
+  const [inviteBusy, setInviteBusy] = useState(false);
+  const [inviteNotice, setInviteNotice] = useState('');
 
   const activeGroup = userGroups.find(g => g.name === group);
+
+  useEffect(() => {
+    let active = true;
+    const selected = userGroups.find(g => g.name === detail);
+    if (!selected) { setGroupMembers([]); return; }
+    supabase.from('group_members')
+      .select('user_id, role, profiles(display_name, email, avatar_url)')
+      .eq('group_id', selected.id)
+      .then(({data,error}) => {
+        if (!active) return;
+        if (error) { setInviteError(error.message); return; }
+        setGroupMembers((data ?? []).map((row:any) => {
+          const profile = Array.isArray(row.profiles) ? row.profiles[0] : row.profiles;
+          return { id: row.user_id, name: profile?.display_name || profile?.email?.split('@')[0] || 'Ambag member', email: profile?.email || '', role: row.role, avatar: profile?.avatar_url || '' };
+        }));
+      });
+    return () => { active = false; };
+  }, [detail, userGroups]);
+
+  useEffect(() => {
+    const token = new URLSearchParams(window.location.search).get('invite');
+    if (!token || !userId) return;
+    let active = true;
+    void (async () => {
+      const {data,error} = await supabase.rpc('accept_group_invitation',{p_token:token}).single();
+      window.history.replaceState({},'',window.location.pathname + window.location.hash);
+      if (!active) return;
+      if (error) { setDataError(error.message); return; }
+      const accepted = data as unknown as {group_id:string;group_name:string};
+      setDataError('');
+      setInviteNotice(`You joined ${accepted.group_name}!`);
+      setTab('Groups');
+      const {data:membership} = await supabase.from('group_members').select('group_id, groups(id,name)').eq('user_id',userId);
+      const loaded = (membership ?? []).flatMap((row:any) => { const g=Array.isArray(row.groups)?row.groups[0]:row.groups; return g?[{id:g.id,name:g.name,members:['me'],amount:0,icon:Users,tint:'sage'}]:[]; });
+      setUserGroups(loaded);
+    })();
+    return () => { active = false; };
+  }, [userId]);
 
   useEffect(() => {
     let active = true;
@@ -235,8 +279,45 @@ function Dashboard() {
           <div className="detail-total"><small>TOTAL EXPENSES</small><b>{money(expenses.filter(e => e.group === detail).reduce((s, e) => s + e.amount, 0))}</b></div>
           <h3 className="subheading">Recent expenses</h3>
           {expenses.filter(e => e.group === detail).map(e => <ExpenseRow key={e.id} expense={e} onClick={() => {}} />)}
-          <h3 className="subheading">Members</h3>
-          <div className="member-chips">{(userGroups.find(g => g.name === detail)?.members ?? []).map(id => <span key={id}>{person(id).initials} · {person(id).name}</span>)}</div>
+          <h3 className="subheading">Members · {groupMembers.length}</h3>
+          <div className="member-chips">{groupMembers.map(member => <span key={member.id}>{member.name}{member.role === 'owner' ? ' · Owner' : ''}</span>)}</div>
+          <h3 className="subheading">Invite people</h3>
+          <label className="field-label">Email address</label>
+          <input className="field" type="email" placeholder="friend@example.com" value={inviteEmail} onChange={e => {setInviteEmail(e.target.value);setInviteError('');setInviteNotice('');}}/>
+          <button className="outline-button full" disabled={inviteBusy || !inviteEmail.trim()} onClick={() => {
+            const selected = userGroups.find(g => g.name === detail);
+            if (!selected) return;
+            setInviteBusy(true); setInviteError(''); setInviteNotice('');
+            void (async () => {
+              const {data,error} = await supabase.rpc('create_group_invitation',{p_group_id:selected.id,p_email:inviteEmail.trim()}).single();
+              setInviteBusy(false);
+              if (error || !data) {setInviteError(error?.message ?? 'Could not create invitation.');return;}
+              const result = data as unknown as {invitation_token:string;expires_at:string};
+              const url = window.location.origin + window.location.pathname + '?invite=' + encodeURIComponent(result.invitation_token);
+              setInviteLink(url);
+              const subject = encodeURIComponent(`Join my Ambag group: ${detail}`);
+              const body = encodeURIComponent(`I'd like you to join our Ambag group "${detail}". Open this invitation link to join: ${url}\n\nThis link expires in 7 days.`);
+              window.location.href = `mailto:${encodeURIComponent(inviteEmail.trim())}?subject=${subject}&body=${body}`;
+              setInviteNotice('Invitation link created. Your email app should open with the invite ready to send.');
+            })();
+          }}>{inviteBusy ? 'Preparing invitation…' : 'Invite by email'}</button>
+          <button className="outline-button full" disabled={inviteBusy} onClick={() => {
+            const selected = userGroups.find(g => g.name === detail);
+            if (!selected) return;
+            setInviteBusy(true); setInviteError(''); setInviteNotice('');
+            void (async () => {
+              const {data,error} = await supabase.rpc('create_group_invitation',{p_group_id:selected.id,p_email:null}).single();
+              setInviteBusy(false);
+              if (error || !data) {setInviteError(error?.message ?? 'Could not create invitation link.');return;}
+              const result = data as unknown as {invitation_token:string;expires_at:string};
+              const url = window.location.origin + window.location.pathname + '?invite=' + encodeURIComponent(result.invitation_token);
+              setInviteLink(url); setInviteNotice('Private invitation link created. It expires in 7 days.');
+              try { await navigator.clipboard.writeText(url); setInviteNotice('Private invitation link copied. It expires in 7 days.'); } catch { /* link remains available below */ }
+            })();
+          }}><Users size={16}/> Create private invite link</button>
+          {inviteLink && <div className="invite-link"><input className="field" readOnly value={inviteLink}/><button className="text-button" onClick={() => {void navigator.clipboard.writeText(inviteLink);setInviteNotice('Invite link copied.');}}>Copy link</button></div>}
+          {inviteNotice && <p className="success-note">{inviteNotice}</p>}
+          {inviteError && <p className="form-error" role="alert">{inviteError}</p>}
         </div></div>}
 
         {showAdd && <div className="overlay" onClick={() => setShowAdd(false)}><div className="sheet add-sheet" onClick={e => e.stopPropagation()}>
