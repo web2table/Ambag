@@ -214,12 +214,10 @@ function Dashboard() {
 
         {tab === 'Balances' && <>
           <div className="page-heading"><p className="eyebrow">SETTLE UP</p><h1>Balances</h1><p className="muted">A clear picture of who owes what.</p></div>
-          <div className="balance-summary"><div><small>YOU ARE OWED</small><b className="positive">{money(3850)}</b></div><div><small>YOU OWE</small><b>{money(1240)}</b></div></div>
-          <h3 className="subheading">Your group balances</h3>
-          {[{id:'ana',desc:'Owes you · Family dinner',value:850,positive:true},{id:'miguel',desc:'You owe · Tagaytay trip',value:1240,positive:false},{id:'mom',desc:'Owes you · Groceries',value:3000,positive:true}].map(x => <div className="person-balance" key={x.id}>
-            <span className="avatar" style={{background: person(x.id).color}}>{person(x.id).initials}</span><span className="grow"><b>{person(x.id).name}</b><small>{x.desc}</small></span><span className="amount-column"><b className={x.positive ? 'positive' : ''}>{money(x.value)}</b><small>{x.positive ? 'owes you' : 'you owe'}</small></span>
-          </div>)}
-          <button className="primary-button full" onClick={() => alert('Settlement recording will be added in a later pass.')}><HandCoins size={18}/> Record a settlement</button>
+          <div className="balance-summary"><div><small>YOU ARE OWED</small><b className="positive">{money(Math.max(net, 0))}</b></div><div><small>YOU OWE</small><b>{money(Math.max(-net, 0))}</b></div></div>
+          <h3 className="subheading">Your recorded activity</h3>
+          <p className="muted">{expenses.length ? 'Your totals are calculated from expenses and your saved shares.' : 'Your balances will appear here after you record expenses in a group.'}</p>
+          <div className="activity-list" style={{marginTop:14}}>{expenses.map(e => <ExpenseRow key={e.id} expense={e} onClick={() => setDetail(e.group)} />)}</div>
         </>}
 
         {tab === 'Profile' && <>
