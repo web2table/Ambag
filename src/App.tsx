@@ -11,7 +11,7 @@ type Member = { id: string; name: string; initials: string; color: string };
 type Group = { id: string; name: string; members: string[]; amount: number; icon: typeof Users; tint: string };
 type Expense = {
   id: string; groupId: string; title: string; group: string; category: string; amount: number;
-  paidBy: string; date: string; participants: string[]; shares: Record<string, number>;
+  paidBy: string; date: string; participants: string[]; shares: Record<string, number>; createdBy: string;
 };
 
 const people: Member[] = [
@@ -54,7 +54,7 @@ function StyledDropdown({ value, onChange, options, placeholder }: { value: stri
   </div>;
 }
 
-function ExpenseRow({ expense, onClick, getPersonName }: { expense: Expense; onClick: () => void; getPersonName: (id: string) => string }) {
+function ExpenseRow({ expense, onClick, getPersonName, canEdit }: { expense: Expense; onClick: () => void; getPersonName: (id: string) => string; canEdit: boolean }) {
   const Icon = expense.category === 'Food' ? Utensils :
     expense.category === 'Transport' ? Car :
     expense.category === 'Groceries' ? ShoppingBasket : House;
@@ -69,7 +69,7 @@ function ExpenseRow({ expense, onClick, getPersonName }: { expense: Expense; onC
       <span className="expense-amount">
         <b>{money(expense.amount)}</b><small>{expense.participants.length} people</small>
       </span>
-      <ChevronRight size={16} />
+      {canEdit ? <span className="expense-edit-label">Edit</span> : <ChevronRight size={16} />}
     </button>
   );
 }
@@ -88,6 +88,7 @@ function Dashboard() {
   const [newGroupMembers, setNewGroupMembers] = useState(['me']);
   const [groupError, setGroupError] = useState('');
   const [showAdd, setShowAdd] = useState(false);
+  const [editingExpenseId, setEditingExpenseId] = useState<string | null>(null);
   const [detail, setDetail] = useState('');
   const [title, setTitle] = useState('');
   const [amount, setAmount] = useState('');
@@ -271,7 +272,7 @@ function Dashboard() {
       if (!loadedGroups.length) { if (active) { setExpenses([]); setDataLoading(false); } return; }
       const ids = loadedGroups.map(g => g.id);
       const { data: rows, error: expenseError } = await supabase.from('expenses')
-        .select('id, group_id, title, category, amount, paid_by, expense_date')
+        .select('id, group_id, title, category, amount, paid_by, expense_date, created_by')
         .in('group_id', ids).order('expense_date', { ascending: false });
       if (expenseError) { if (active) { setDataError(expenseError.message); setDataLoading(false); } return; }
       const expenseIds = (rows ?? []).map((row:any) => row.id);
@@ -288,7 +289,7 @@ function Dashboard() {
         const splits = splitsByExpense.get(row.id) ?? [];
         const mySplit = splits.find((s: any) => s.user_id === userId);
         const shares: Record<string, number> = Object.fromEntries(splits.map((s:any) => [s.user_id === userId ? 'me' : s.user_id, Number(s.share_amount)]));
-        return { id: row.id, groupId: row.group_id, title: row.title, group: groupById.get(row.group_id)?.name ?? 'Group', category: row.category ?? 'Other', amount: Number(row.amount), paidBy: row.paid_by === userId ? 'me' : row.paid_by, date: row.expense_date, participants: splits.map((s: any) => s.user_id === userId ? 'me' : s.user_id), shares };
+        return { id: row.id, groupId: row.group_id, title: row.title, group: groupById.get(row.group_id)?.name ?? 'Group', category: row.category ?? 'Other', amount: Number(row.amount), paidBy: row.paid_by === userId ? 'me' : row.paid_by, date: row.expense_date, participants: splits.map((s: any) => s.user_id === userId ? 'me' : s.user_id), shares, createdBy: row.created_by };
       });
       if (active) {
         setExpenses(loadedExpenses);
@@ -315,34 +316,38 @@ function Dashboard() {
     if (!title.trim()) { setFormError('Add a description for this expense.'); return; }
     if (!Number.isFinite(value) || value <= 0) { setFormError('Enter an amount greater than zero.'); return; }
     if (!group || !userGroups.some(g => g.name === group)) { setFormError('Create or select a group first.'); return; }
-    if (participants.length === 0) { setFormError('Choose at least one participant.'); return; }
-    if (split === 'Custom' && customCents !== amountCents) {
-      setFormError(`Your split must total ${money(amountCents / 100)}. It currently totals ${money(customCents / 100)}.`);
-      return;
-    }
+    if (!participants.length) { setFormError('Choose at least one participant.'); return; }
+    if (split === 'Custom' && customCents !== amountCents) { setFormError('Your split must equal the expense amount.'); return; }
     const shares = Object.fromEntries(participants.map(id => [id, split === 'Equal' ? equalShare(id) : Math.round(customValue(id) * 100) / 100]));
     const selectedGroup = userGroups.find(g => g.name === group);
     if (!selectedGroup) { setFormError('Choose a valid group.'); return; }
     setFormError('');
     void (async () => {
-      const { data: saved, error: saveError } = await supabase.from('expenses').insert({
-        group_id: selectedGroup.id, title: title.trim(), amount: value, currency: 'PHP', category,
-        paid_by: payer === 'me' ? userId : payer, created_by: userId, expense_date: new Date().toISOString().slice(0, 10),
-      }).select('id').single();
+      if (editingExpenseId) {
+        const { error } = await supabase.rpc('update_group_expense', { p_expense_id: editingExpenseId, p_title: title.trim(), p_amount: value, p_category: category, p_paid_by: payer === 'me' ? userId : payer, p_user_ids: participants.map(id => id === 'me' ? userId : id), p_share_amounts: participants.map(id => shares[id]) });
+        if (error) { setFormError(error.message); return; }
+        setExpenses(old => old.map(e => e.id === editingExpenseId ? { ...e, title: title.trim(), amount: value, category, paidBy: payer, participants: [...participants], shares } : e));
+        setUserGroups(old => old.map(g => g.id === selectedGroup.id ? { ...g, amount: expenses.filter(e => e.groupId === g.id && e.id !== editingExpenseId).reduce((sum,e) => sum + e.amount,0) + value } : g));
+        setEditingExpenseId(null); setShowAdd(false); setTitle(''); setAmount(''); setSplit('Equal'); setCustomShares({}); setFormError(''); setRealtimeRefresh(v => v + 1); return;
+      }
+      const { data: saved, error: saveError } = await supabase.from('expenses').insert({ group_id: selectedGroup.id, title: title.trim(), amount: value, currency: 'PHP', category, paid_by: payer === 'me' ? userId : payer, created_by: userId, expense_date: new Date().toISOString().slice(0, 10) }).select('id').single();
       if (saveError || !saved) { setFormError(saveError?.message ?? 'Could not save this expense.'); return; }
       const splitRows = participants.map(id => ({ expense_id: saved.id, group_id: selectedGroup.id, user_id: id === 'me' ? userId : id, share_amount: shares[id] }));
       const { error: splitError } = await supabase.from('expense_splits').insert(splitRows);
-      if (splitError) {
-        await supabase.from('expenses').delete().eq('id', saved.id);
-        setFormError(`Expense could not be completed: ${splitError.message}`); return;
-      }
-      const created: Expense = { id: saved.id, groupId: selectedGroup.id, title: title.trim(), group, category, amount: value, paidBy: payer, date: new Date().toISOString().slice(0, 10), participants: [...participants], shares };
-      setExpenses(old => [created, ...old]);
-      setUserGroups(old => old.map(g => g.id === selectedGroup.id ? { ...g, amount: g.amount + value } : g));
+      if (splitError) { await supabase.from('expenses').delete().eq('id', saved.id); setFormError('Expense could not be completed: ' + splitError.message); return; }
+      const created: Expense = { id: saved.id, groupId: selectedGroup.id, title: title.trim(), group, category, amount: value, paidBy: payer, date: new Date().toISOString().slice(0, 10), participants: [...participants], shares, createdBy: userId };
+      setExpenses(old => [created, ...old]); setUserGroups(old => old.map(g => g.id === selectedGroup.id ? { ...g, amount: g.amount + value } : g));
       setShowAdd(false); setTitle(''); setAmount(''); setSplit('Equal'); setCustomShares({}); setFormError(''); setTab('Home');
     })();
   };
 
+  const openEditExpense = (expense: Expense) => {
+    if (expense.createdBy !== userId) return;
+    const selectedGroup = userGroups.find(g => g.id === expense.groupId); if (!selectedGroup) return;
+    setEditingExpenseId(expense.id); setTitle(expense.title); setAmount(String(expense.amount)); setGroup(selectedGroup.name); setCategory(expense.category); setPayer(expense.paidBy);
+    setParticipants([...expense.participants]); setSplit('Custom'); setCustomShares(Object.fromEntries(Object.entries(expense.shares).map(([id, share]) => [id, String(share)])));
+    setFormError(''); setShowAdd(true);
+  };
   const openAddExpense = async () => {
     setFormError('');
     setPayer('me');
@@ -432,7 +437,7 @@ function Dashboard() {
 
           <section className="section">
             <div className="section-heading"><div><p className="eyebrow">KEEP TRACK</p><h2>Recent activity</h2></div><button className="text-button" onClick={() => setTab('Groups')}>View all <ChevronRight size={15}/></button></div>
-            <div className="activity-list">{expenses.slice(0, 5).map(e => <ExpenseRow key={e.id} expense={e} getPersonName={id => memberDirectory.find(m => m.id === id)?.name ?? 'Member'} onClick={() => { setTab('Groups'); setDetail(e.group); }} />)}{expenses.length === 0 && <p className="empty-state">No expenses yet. Add your first shared expense when you're ready.</p>}</div>
+            <div className="activity-list">{expenses.slice(0, 5).map(e => <ExpenseRow key={e.id} expense={e} getPersonName={id => memberDirectory.find(m => m.id === id)?.name ?? 'Member'} onClick={() => e.createdBy === userId ? openEditExpense(e) : (setTab('Groups'), setDetail(e.group))} canEdit={e.createdBy === userId} />)}{expenses.length === 0 && <p className="empty-state">No expenses yet. Add your first shared expense when you're ready.</p>}</div>
           </section>
           <button className="floating-add" onClick={openAddExpense}><Plus size={20}/> Add expense</button>
         </>}
@@ -608,7 +613,7 @@ function Dashboard() {
         </>}
 
         {showAdd && <div className="overlay" onClick={() => setShowAdd(false)}><div className="sheet add-sheet" onClick={e => e.stopPropagation()}>
-          <div className="sheet-heading"><div><p className="eyebrow">SHARE THE COST</p><h2>Add an expense</h2></div><button className="icon-button" onClick={() => { setShowAdd(false); setFormError(''); }}><X size={20}/></button></div>
+          <div className="sheet-heading"><div><p className="eyebrow">SHARE THE COST</p><h2>{editingExpenseId ? 'Edit expense' : 'Add an expense'}</h2></div><button className="icon-button" onClick={() => { setShowAdd(false); setFormError(''); }}><X size={20}/></button></div>
           <label className="field-label">What was it for?</label><input className="field" placeholder="e.g. Dinner, groceries, gas..." value={title} onChange={e => { setTitle(e.target.value); setFormError(''); }}/>
           <label className="field-label">Amount</label><div className="amount-field"><b>₱</b><input type="number" min="0" step="0.01" inputMode="decimal" placeholder="0.00" value={amount} onChange={e => { setAmount(e.target.value); setFormError(''); }}/></div>
           <label className="field-label">Group</label>{userGroups.length ? <div className="custom-select-wrap">
@@ -635,7 +640,7 @@ function Dashboard() {
             <p className="split-hint">{customCents === amountCents ? 'Perfect! Your custom split matches the expense.' : `Remaining: ${money((amountCents - customCents) / 100)}`}</p>
           </div>}
           {formError && <p className="form-error" role="alert">{formError}</p>}
-          <button className="primary-button full" disabled={!title.trim() || amountCents <= 0 || participants.length === 0 || !splitMatches} onClick={saveExpense}>Save expense <Check size={17}/></button>
+          <button className="primary-button full" disabled={!title.trim() || amountCents <= 0 || participants.length === 0 || !splitMatches} onClick={saveExpense}>{editingExpenseId ? "Save changes" : "Save expense"} <Check size={17}/></button>
         </div></div>}
       </main>
 
