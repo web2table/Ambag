@@ -192,3 +192,17 @@
 .payment-recipient-label { margin:0 0 8px; color:#718176; font-size:12px; }
 .payment-recipient-label b { color:#234a37; }
 .payment-cancel { margin:0 0 8px; font-size:11px; }
+
+
+/* Group overview should use the full content width, matching the other tabs. */
+.group-detail-page {
+  display: block;
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+  margin-inline: 0;
+  justify-self: stretch;
+}
+.group-detail-page > * {
+  max-width: none;
+}
