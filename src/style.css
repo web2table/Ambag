@@ -25,3 +25,16 @@
 .group-name-hint{font-size:10px;line-height:1.5;color:#879389;margin:7px 1px 2px}
 .create-group-sheet .choice-list{margin-bottom:4px}
 .create-group-sheet .primary-button{margin-top:18px}
+
+
+/* Custom group picker: consistent styling across browsers */
+.custom-select-wrap{position:relative;width:100%;z-index:3}
+.custom-select-trigger{width:100%;min-height:44px;padding:0 13px;border:1px solid #dfe6dc;border-radius:11px;background:#fff;color:#31483a;display:flex;align-items:center;justify-content:space-between;text-align:left;font-size:12px;transition:border-color .15s,box-shadow .15s}
+.custom-select-trigger:hover,.custom-select-trigger.is-open{border-color:#78977d;box-shadow:0 0 0 3px #78977d18}
+.custom-select-trigger svg{color:#708477;transition:transform .15s}
+.custom-select-trigger .chevron-rotated{transform:rotate(180deg)}
+.custom-select-menu{position:absolute;top:calc(100% + 6px);left:0;right:0;max-height:210px;overflow-y:auto;padding:5px;background:#fff;border:1px solid #e4e9e1;border-radius:12px;box-shadow:0 12px 28px #20382e20;z-index:20}
+.custom-select-option{width:100%;min-height:39px;padding:0 10px;border:0;border-radius:8px;background:transparent;color:#405448;display:flex;align-items:center;justify-content:space-between;text-align:left;font-size:12px}
+.custom-select-option:hover{background:#f2f5ef}
+.custom-select-option.selected{background:#eaf1e8;color:#28533b;font-weight:700}
+.custom-select-option.selected svg{color:#3e7650}
