@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import {
   Home, Users, Plus, Wallet, UserRound, Utensils, Car, ShoppingBasket,
-  House, Plane, ChevronRight, Bell, X, Check, Search, HandCoins,
+  House, Plane, ChevronRight, ChevronDown, Bell, X, Check, Search, HandCoins,
   Settings, Receipt, LogOut
 } from 'lucide-react';
 
@@ -54,6 +54,7 @@ export default function App() {
   const [title, setTitle] = useState('');
   const [amount, setAmount] = useState('');
   const [group, setGroup] = useState('');
+  const [groupDropdownOpen, setGroupDropdownOpen] = useState(false);
   const [category, setCategory] = useState('Food');
   const [payer, setPayer] = useState('me');
   const [participants, setParticipants] = useState<string[]>(['me']);
@@ -185,7 +186,16 @@ export default function App() {
           <div className="sheet-heading"><div><p className="eyebrow">SHARE THE COST</p><h2>Add an expense</h2></div><button className="icon-button" onClick={() => { setShowAdd(false); setFormError(''); }}><X size={20}/></button></div>
           <label className="field-label">What was it for?</label><input className="field" placeholder="e.g. Dinner, groceries, gas..." value={title} onChange={e => { setTitle(e.target.value); setFormError(''); }}/>
           <label className="field-label">Amount</label><div className="amount-field"><b>₱</b><input type="number" min="0" step="0.01" inputMode="decimal" placeholder="0.00" value={amount} onChange={e => { setAmount(e.target.value); setFormError(''); }}/></div>
-          <label className="field-label">Group</label>{userGroups.length ? <select className="field" value={group} onChange={e => { const next = e.target.value; setGroup(next); setParticipants(userGroups.find(g => g.name === next)?.members ?? []); setCustomShares({}); setFormError(''); }}>{userGroups.map(g => <option key={g.name} value={g.name}>{g.name}</option>)}</select> : <button type="button" className="outline-button" onClick={() => { setShowAdd(false); setShowCreateGroup(true); }}>Create your first group</button>}
+          <label className="field-label">Group</label>{userGroups.length ? <div className="custom-select-wrap">
+            <button type="button" className={`custom-select-trigger ${groupDropdownOpen ? 'is-open' : ''}`} aria-haspopup="listbox" aria-expanded={groupDropdownOpen} onClick={() => setGroupDropdownOpen(open => !open)}>
+              <span>{group || 'Choose a group'}</span><ChevronDown size={17} className={groupDropdownOpen ? 'chevron-rotated' : ''}/>
+            </button>
+            {groupDropdownOpen && <div className="custom-select-menu" role="listbox" aria-label="Choose a group">
+              {userGroups.map(g => <button type="button" role="option" aria-selected={group === g.name} className={`custom-select-option ${group === g.name ? 'selected' : ''}`} key={g.name} onClick={() => { setGroup(g.name); setParticipants(g.members); setCustomShares({}); setFormError(''); setGroupDropdownOpen(false); }}>
+                <span>{g.name}</span>{group === g.name && <Check size={16}/>}
+              </button>)}
+            </div>}
+          </div> : <button type="button" className="outline-button" onClick={() => { setShowAdd(false); setGroupDropdownOpen(false); setShowCreateGroup(true); }}>Create your first group</button>}
           <label className="field-label">Category</label><div className="choice-list">{['Food','Transport','Groceries','Home','Travel','Other'].map(c => <button key={c} className={category === c ? 'chosen' : ''} onClick={() => setCategory(c)}>{c}</button>)}</div>
           <label className="field-label">Paid by</label><div className="choice-list">{people.map(p => <button key={p.id} className={payer === p.id ? 'chosen' : ''} onClick={() => setPayer(p.id)}><i style={{background:p.color}}>{p.initials}</i>{p.name}</button>)}</div>
           <label className="field-label">Who was involved?</label><div className="choice-list">{people.filter(p => activeGroup?.members.includes(p.id)).map(p => <button key={p.id} className={participants.includes(p.id) ? 'chosen' : ''} onClick={() => { setParticipants(old => old.includes(p.id) ? old.filter(id => id !== p.id) : [...old, p.id]); setCustomShares(old => { const next = { ...old }; delete next[p.id]; return next; }); setFormError(''); }}>{p.name}{participants.includes(p.id) && <Check size={13}/>}</button>)}</div>
