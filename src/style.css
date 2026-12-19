@@ -324,3 +324,67 @@ button:focus-visible {
 }
 .expense-history-accordion[open] > summary { margin-bottom: 10px; }
 .expense-history-accordion .activity-list { padding-bottom: 12px; }
+
+
+/* Personal balances dashboard */
+.personal-balance-summary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 22px 0 30px;
+}
+.personal-balance-summary > div {
+  min-width: 0;
+  padding: 18px 16px;
+  border-radius: 18px;
+  background: #edf3eb;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.personal-balance-summary small {
+  color: #7b8980;
+  font-size: 9px;
+  font-weight: 750;
+  letter-spacing: .1em;
+}
+.personal-balance-summary strong {
+  color: #174638;
+  font-size: clamp(18px, 4.8vw, 24px);
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+.personal-balance-section { margin-top: 8px; }
+.personal-balance-section .section-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.personal-balance-section .section-heading h3 { margin: 0; font-size: 15px; }
+.personal-balance-section .section-heading span { color: #8a938c; font-size: 11px; }
+.personal-balance-row {
+  width: 100%;
+  min-height: 76px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 12px;
+  margin-bottom: 9px;
+  border: 1px solid #e9e9e2;
+  border-radius: 15px;
+  background: #fff;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.personal-balance-row .grow { min-width: 0; display: flex; flex-direction: column; gap: 5px; }
+.personal-balance-row .grow b { font-size: 13px; }
+.personal-balance-row .grow small { color: #89928b; font-size: 10px; }
+.personal-balance-row > strong { white-space: nowrap; font-size: 13px; }
+.personal-balance-row .balance-positive { color: #26765a; }
+.personal-balance-row .balance-negative { color: #a65b4d; }
+.personal-balance-row:focus, .personal-balance-row:focus-visible { outline: none; box-shadow: none; }
