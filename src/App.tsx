@@ -602,22 +602,6 @@ function Dashboard() {
               }}>{removeMemberBusyId === member.id ? 'Removing…' : 'Remove'}</button>
             </div>)}
           </section>}
-          <div className="member-balance-list personal-debts">
-            {groupMembers.filter(member => member.id !== userId).map(member => {
-              const youOwe = groupPairBalances[`${userId}->${member.id}`] ?? 0;
-              const theyOwe = groupPairBalances[`${member.id}->${userId}`] ?? 0;
-              return <div className="member-debt-card" key={member.id}>
-                <div className="member-debt-heading">
-                  <b>{member.name}</b>
-                  {youOwe > 0.009 ? <button className="text-button member-record-payment" onClick={() => { setPaymentPayee(member.id); setShowPayment(true); setPaymentError(''); }}> <HandCoins size={14}/> Settle</button> : null}
-                </div>
-                {youOwe > 0.009 ? <p className="balance-negative">You owe {money(youOwe)} to {member.name}</p> : null}
-                {theyOwe > 0.009 ? <p className="balance-positive">{member.name} owes you {money(theyOwe)}</p> : null}
-                {youOwe <= 0.009 && theyOwe <= 0.009 ? <p className="muted">You're settled with {member.name}.</p> : null}
-              </div>;
-            })}
-          </div>
-
           <div className="settlement-section">
             {showPayment && <div className="payment-modal-backdrop" onClick={() => { if (!paymentBusy) { setShowPayment(false); setPaymentError(""); } }}><div className="payment-form payment-modal" role="dialog" aria-modal="true" aria-label="Send payment for confirmation" onClick={e => e.stopPropagation()}>
               <p className="payment-recipient-label">Payment to <b>{groupMembers.find(m => m.id === paymentPayee)?.name ?? 'selected member'}</b></p>
