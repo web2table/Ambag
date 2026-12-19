@@ -311,7 +311,7 @@ function Dashboard() {
     void (async () => {
       const { data: saved, error: saveError } = await supabase.from('expenses').insert({
         group_id: selectedGroup.id, title: title.trim(), amount: value, currency: 'PHP', category,
-        paid_by: userId, created_by: userId, expense_date: new Date().toISOString().slice(0, 10),
+        paid_by: payer === 'me' ? userId : payer, created_by: userId, expense_date: new Date().toISOString().slice(0, 10),
       }).select('id').single();
       if (saveError || !saved) { setFormError(saveError?.message ?? 'Could not save this expense.'); return; }
       const splitRows = participants.map(id => ({ expense_id: saved.id, group_id: selectedGroup.id, user_id: id === 'me' ? userId : id, share_amount: shares[id] }));
@@ -320,7 +320,7 @@ function Dashboard() {
         await supabase.from('expenses').delete().eq('id', saved.id);
         setFormError(`Expense could not be completed: ${splitError.message}`); return;
       }
-      const created: Expense = { id: saved.id, groupId: selectedGroup.id, title: title.trim(), group, category, amount: value, paidBy: 'me', date: new Date().toISOString().slice(0, 10), participants: [...participants], shares };
+      const created: Expense = { id: saved.id, groupId: selectedGroup.id, title: title.trim(), group, category, amount: value, paidBy: payer, date: new Date().toISOString().slice(0, 10), participants: [...participants], shares };
       setExpenses(old => [created, ...old]);
       setUserGroups(old => old.map(g => g.id === selectedGroup.id ? { ...g, amount: g.amount + value } : g));
       setShowAdd(false); setTitle(''); setAmount(''); setSplit('Equal'); setCustomShares({}); setFormError(''); setTab('Home');
