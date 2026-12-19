@@ -612,8 +612,8 @@ function Dashboard() {
           </div>
         </>}
 
-        {showAdd && <div className="overlay" onClick={() => setShowAdd(false)}><div className="sheet add-sheet" onClick={e => e.stopPropagation()}>
-          <div className="sheet-heading"><div><p className="eyebrow">SHARE THE COST</p><h2>{editingExpenseId ? 'Edit expense' : 'Add an expense'}</h2></div><button className="icon-button" onClick={() => { setShowAdd(false); setFormError(''); }}><X size={20}/></button></div>
+        {showAdd && <div className="overlay" onClick={() => { setShowAdd(false); setEditingExpenseId(null); }}><div className="sheet add-sheet" onClick={e => e.stopPropagation()}>
+          <div className="sheet-heading"><div><p className="eyebrow">SHARE THE COST</p><h2>{editingExpenseId ? 'Edit expense' : 'Add an expense'}</h2></div><button className="icon-button" onClick={() => { setShowAdd(false); setEditingExpenseId(null); setFormError(''); }}><X size={20}/></button></div>
           <label className="field-label">What was it for?</label><input className="field" placeholder="e.g. Dinner, groceries, gas..." value={title} onChange={e => { setTitle(e.target.value); setFormError(''); }}/>
           <label className="field-label">Amount</label><div className="amount-field"><b>₱</b><input type="number" min="0" step="0.01" inputMode="decimal" placeholder="0.00" value={amount} onChange={e => { setAmount(e.target.value); setFormError(''); }}/></div>
           <label className="field-label">Group</label>{userGroups.length ? <div className="custom-select-wrap">
