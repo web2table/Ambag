@@ -43,7 +43,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setError('');
     const { error: authError } = await supabase.auth.signInWithOAuth({
       provider: 'google',
-      options: { redirectTo: window.location.origin + window.location.pathname },
+      options: { redirectTo: window.location.origin + window.location.pathname + window.location.search },
     });
     if (authError) setError(authError.message);
   };
