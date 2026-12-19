@@ -218,17 +218,6 @@ function Dashboard() {
           <h1>Welcome to Ambag <span className="spark">✳</span></h1>
           <p className="muted">Here's what's happening with your people.</p>
 
-          <section className="balance-card">
-            <div className="balance-top"><span>YOUR NET BALANCE</span><span className="balance-badge">Your overview</span></div>
-            <div className="balance-value">{money(net)}</div>
-            <p className="balance-note">{net >= 0 ? 'You are owed by your group' : 'You owe your group'}</p>
-            <div className="balance-divider" />
-            <div className="balance-stats">
-              <div><small>YOU PAID</small><b>{money(paid)}</b></div>
-              <div><small>YOUR SHARE</small><b>{money(share)}</b></div>
-            </div>
-          </section>
-
           <section className="section">
             <div className="section-heading"><div><p className="eyebrow">YOUR CIRCLES</p><h2>Groups you're in</h2></div><button className="text-button" onClick={() => setTab('Groups')}>See all <ChevronRight size={15}/></button></div>
             <div className="group-scroll">
