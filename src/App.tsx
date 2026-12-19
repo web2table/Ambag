@@ -425,6 +425,26 @@ function Dashboard() {
     })();
   };
 
+  const deleteExpense = () => {
+    if (!editingExpenseId) return;
+    const expense = expenses.find(e => e.id === editingExpenseId);
+    if (!expense || expense.createdBy !== userId) return;
+    if (!window.confirm(`Delete "${expense.title}"? This will remove the expense and its split records and recalculate group balances. This cannot be undone.`)) return;
+    setFormError('');
+    void (async () => {
+      const { error } = await supabase.rpc('delete_group_expense', { p_expense_id: editingExpenseId });
+      if (error) { setFormError(error.message); return; }
+      setExpenses(old => old.filter(e => e.id !== editingExpenseId));
+      setUserGroups(old => old.map(g => g.id === expense.groupId
+        ? { ...g, amount: Math.max(0, g.amount - expense.amount) }
+        : g));
+      setEditingExpenseId(null);
+      setShowAdd(false);
+      setTitle(''); setAmount(''); setSplit('Equal'); setCustomShares({});
+      setRealtimeRefresh(v => v + 1);
+    })();
+  };
+
   const openEditExpense = (expense: Expense) => {
     if (expense.createdBy !== userId) return;
     const selectedGroup = userGroups.find(g => g.id === expense.groupId); if (!selectedGroup) return;
@@ -776,6 +796,7 @@ function Dashboard() {
             <p className="split-hint">{customCents === amountCents ? 'Perfect! Your custom split matches the expense.' : `Remaining: ${money((amountCents - customCents) / 100)}`}</p>
           </div>}
           {formError && <p className="form-error" role="alert">{formError}</p>}
+          {editingExpenseId && <button type="button" className="expense-delete-button" onClick={deleteExpense}> <Trash2 size={16}/> Delete expense</button>}
           <button className="primary-button full" disabled={!title.trim() || amountCents <= 0 || participants.length === 0 || !splitMatches} onClick={saveExpense}>{editingExpenseId ? "Save changes" : "Save expense"} <Check size={17}/></button>
         </div></div>}
       </main>
