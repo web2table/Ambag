@@ -412,10 +412,8 @@ function Dashboard() {
         {tab === 'Home' && <>
           <p className="eyebrow">YOUR SHARED SPACE</p>
           <h1>Welcome to Ambag <span className="spark">✳</span></h1>
-          <p className="muted">Here's what's happening with your people.</p>
 
           <section className="ambag-hero" aria-label="Ambag quote">
-            <span className="ambag-hero-kicker">A QUESTION FOR EVERYONE</span>
             <span className="ambag-hero-attribution">DDS and Apologies once said:</span>
             <h2>“Ikaw? Anong ambag mo?”</h2>
             <span className="ambag-hero-mark" aria-hidden="true">✳</span>
