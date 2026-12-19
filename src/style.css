@@ -110,3 +110,9 @@
 .payment-actions .primary-button{padding:9px 16px}
 .confirmed-payment-total{display:flex;justify-content:space-between;align-items:center;padding:12px 2px;border-top:1px solid #e8e9e2;font-size:12px}
 .confirmed-payment-total b{color:#174b3d;font-size:14px}
+
+.member-balance-list{display:flex;flex-direction:column;gap:0;margin:8px 0 20px}
+.member-balance-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:11px 2px;border-bottom:1px solid #eceee8;font-size:12px}
+.member-balance-row b{font-size:11px;font-weight:700;text-align:right;color:#778078}
+.member-balance-row .balance-positive{color:#1b6a4d}
+.member-balance-row .balance-negative{color:#b35b4b}
