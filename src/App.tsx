@@ -21,7 +21,7 @@ const people: Member[] = [
 const initialGroups: Group[] = [];
 
 const money = (n: number) => '₱' + n.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const person = (id: string) => people.find(p => p.id === id)!;
+const person = (id: string) => people.find(p => p.id === id) ?? { id, name: 'Member', initials: 'M', color: '#d9e8d8' };
 
 function ExpenseRow({ expense, onClick }: { expense: Expense; onClick: () => void }) {
   const Icon = expense.category === 'Food' ? Utensils :
@@ -49,6 +49,7 @@ function Dashboard() {
   const [tab, setTab] = useState('Home');
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [userGroups, setUserGroups] = useState<Group[]>(initialGroups);
+  const [memberDirectory, setMemberDirectory] = useState<Member[]>(people);
   const [dataLoading, setDataLoading] = useState(true);
   const [dataError, setDataError] = useState('');
   const [showCreateGroup, setShowCreateGroup] = useState(false);
@@ -85,6 +86,8 @@ function Dashboard() {
   const [paymentBusy, setPaymentBusy] = useState(false);
 
   const activeGroup = userGroups.find(g => g.name === group);
+  const person = (id: string) => memberDirectory.find(p => p.id === id) ?? (id === 'me' ? people[0] : { id, name: 'Member', initials: 'M', color: '#d9e8d8' });
+  const activeGroupPeople = (activeGroup?.members ?? []).map(id => person(id));
 
   useEffect(() => {
     let active = true;
@@ -184,11 +187,33 @@ function Dashboard() {
         : { data: [], error: null };
       if (groupsError) { if (active) { setDataError(groupsError.message); setDataLoading(false); } return; }
       const groupById = new Map((groupRows ?? []).map((g:any) => [g.id, g]));
+      const { data: allMemberships, error: allMembersError } = memberGroupIds.length
+        ? await supabase.from('group_members').select('group_id, user_id').in('group_id', memberGroupIds)
+        : { data: [], error: null };
+      if (allMembersError) { if (active) { setDataError(allMembersError.message); setDataLoading(false); } return; }
+      const allMemberIds = [...new Set((allMemberships ?? []).map((m:any) => m.user_id))];
+      const { data: memberProfiles, error: profilesError } = allMemberIds.length
+        ? await supabase.from('profiles').select('id, display_name, email, avatar_url').in('id', allMemberIds)
+        : { data: [], error: null };
+      if (profilesError) { if (active) { setDataError(profilesError.message); setDataLoading(false); } return; }
+      const profileById = new Map((memberProfiles ?? []).map((p:any) => [p.id, p]));
+      const directory: Member[] = allMemberIds.map(id => {
+        const profile:any = profileById.get(id);
+        const isMe = id === userId;
+        const name = isMe ? 'You' : (profile?.display_name || profile?.email?.split('@')[0] || 'Ambag member');
+        return { id: isMe ? 'me' : id, name, initials: name.slice(0,1).toUpperCase(), color: isMe ? '#d9e8d8' : '#e5e9df' };
+      });
+      const memberIdsByGroup = new Map<string, string[]>();
+      for (const membership of allMemberships ?? []) {
+        const list = memberIdsByGroup.get(membership.group_id) ?? [];
+        list.push(membership.user_id === userId ? 'me' : membership.user_id);
+        memberIdsByGroup.set(membership.group_id, list);
+      }
       const loadedGroups = memberGroupIds.flatMap(id => {
         const g:any = groupById.get(id);
-        return g ? [{ id: g.id, name: g.name, members: ['me'], amount: 0, icon: Users, tint: 'sage' }] : [];
+        return g ? [{ id: g.id, name: g.name, members: memberIdsByGroup.get(id) ?? [], amount: 0, icon: Users, tint: 'sage' }] : [];
       });
-      if (active) setUserGroups(loadedGroups);
+      if (active) { setMemberDirectory(directory); setUserGroups(loadedGroups); }
       if (!loadedGroups.length) { if (active) { setExpenses([]); setDataLoading(false); } return; }
       const ids = loadedGroups.map(g => g.id);
       const { data: rows, error: expenseError } = await supabase.from('expenses')
@@ -251,7 +276,7 @@ function Dashboard() {
         paid_by: userId, created_by: userId, expense_date: new Date().toISOString().slice(0, 10),
       }).select('id').single();
       if (saveError || !saved) { setFormError(saveError?.message ?? 'Could not save this expense.'); return; }
-      const splitRows = participants.map(id => ({ expense_id: saved.id, group_id: selectedGroup.id, user_id: userId, share_amount: shares[id] }));
+      const splitRows = participants.map(id => ({ expense_id: saved.id, group_id: selectedGroup.id, user_id: id === 'me' ? userId : id, share_amount: shares[id] }));
       const { error: splitError } = await supabase.from('expense_splits').insert(splitRows);
       if (splitError) {
         await supabase.from('expenses').delete().eq('id', saved.id);
@@ -483,8 +508,8 @@ function Dashboard() {
             </div>}
           </div> : <button type="button" className="outline-button" onClick={() => { setShowAdd(false); setGroupDropdownOpen(false); setShowCreateGroup(true); }}>Create your first group</button>}
           <label className="field-label">Category</label><div className="choice-list">{['Food','Transport','Groceries','Home','Travel','Other'].map(c => <button key={c} className={category === c ? 'chosen' : ''} onClick={() => setCategory(c)}>{c}</button>)}</div>
-          <label className="field-label">Paid by</label><div className="choice-list">{people.map(p => <button key={p.id} className={payer === p.id ? 'chosen' : ''} onClick={() => setPayer(p.id)}><i style={{background:p.color}}>{p.initials}</i>{p.name}</button>)}</div>
-          <label className="field-label">Who was involved?</label><div className="choice-list">{people.filter(p => activeGroup?.members.includes(p.id)).map(p => <button key={p.id} className={participants.includes(p.id) ? 'chosen' : ''} onClick={() => { setParticipants(old => old.includes(p.id) ? old.filter(id => id !== p.id) : [...old, p.id]); setCustomShares(old => { const next = { ...old }; delete next[p.id]; return next; }); setFormError(''); }}>{p.name}{participants.includes(p.id) && <Check size={13}/>}</button>)}</div>
+          <label className="field-label">Paid by</label><div className="choice-list">{activeGroupPeople.map(p => <button key={p.id} className={payer === p.id ? 'chosen' : ''} onClick={() => setPayer(p.id)}><i style={{background:p.color}}>{p.initials}</i>{p.name}</button>)}</div>
+          <label className="field-label">Who was involved?</label><div className="choice-list">{activeGroupPeople.map(p => <button key={p.id} className={participants.includes(p.id) ? 'chosen' : ''} onClick={() => { setParticipants(old => old.includes(p.id) ? old.filter(id => id !== p.id) : [...old, p.id]); setCustomShares(old => { const next = { ...old }; delete next[p.id]; return next; }); setFormError(''); }}>{p.name}{participants.includes(p.id) && <Check size={13}/>}</button>)}</div>
           <label className="field-label">Split method</label><div className="split-toggle"><button className={split === 'Equal' ? 'chosen' : ''} onClick={() => { setSplit('Equal'); setFormError(''); }}>Split equally</button><button className={split === 'Custom' ? 'chosen' : ''} onClick={() => { setSplit('Custom'); setFormError(''); }}>Custom split</button></div>
           {split === 'Equal' ? <div className="split-breakdown">
             {participants.map(id => <div className="split-person" key={id}><span>{person(id).initials}</span><b>{person(id).name}</b><strong>{money(equalShare(id))}</strong></div>)}
