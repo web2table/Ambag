@@ -604,8 +604,9 @@ function Dashboard() {
           </section>}
           <div className="settlement-section">
             {showPayment && <div className="payment-modal-backdrop" onClick={() => { if (!paymentBusy) { setShowPayment(false); setPaymentError(""); } }}><div className="payment-form payment-modal" role="dialog" aria-modal="true" aria-label="Send payment for confirmation" onClick={e => e.stopPropagation()}>
-              <p className="payment-recipient-label">Payment to <b>{groupMembers.find(m => m.id === paymentPayee)?.name ?? 'selected member'}</b></p>
+              <p className="payment-recipient-label">Payment to <b>{groupMembers.find(m => m.id === paymentPayee)?.name ?? personalBalances.find(b => b.counterpartyId === paymentPayee && b.groupName === detail)?.counterpartyName ?? 'selected member'}</b></p>
               <button className="text-button payment-cancel" onClick={() => { setShowPayment(false); setPaymentError(''); }}>Cancel</button>
+              <div className="payment-balance-due"><span>Total outstanding</span><strong>{money(personalBalances.find(b => b.counterpartyId === paymentPayee && b.groupName === detail && b.direction === 'owed')?.amount ?? 0)}</strong><small>Suggested payment is prefilled below. You can edit it for a partial payment.</small></div>
               <label className="field-label">Amount paid</label>
               <div className="amount-field"><b>₱</b><input type="number" min="0.01" step="0.01" inputMode="decimal" placeholder="0.00" value={paymentAmount} onChange={e => setPaymentAmount(e.target.value)}/></div>
               <label className="field-label">Payment method</label>
@@ -736,7 +737,7 @@ function Dashboard() {
                   <span className="group-icon sage"><Users size={18}/></span>
                   <span className="grow"><b>{b.counterpartyName}</b><small>{b.groupName} · {b.direction === 'owes' ? 'Owes you' : 'You owe'}</small></span>
                   <strong className={b.direction === 'owes' ? 'balance-positive' : 'balance-negative'}>{money(b.amount)}</strong>
-                  {b.direction === 'owed' && <span className="balance-settle-action" onClick={e => { e.stopPropagation(); setDetail(b.groupName); setTab('Groups'); setPaymentPayee(b.counterpartyId); setPaymentAmount(''); setPaymentNote(''); setPaymentError(''); setShowPayment(true); }} role="button" tabIndex={0} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); setDetail(b.groupName); setTab('Groups'); setPaymentPayee(b.counterpartyId); setPaymentAmount(''); setPaymentNote(''); setPaymentError(''); setShowPayment(true); } }}>Settle</span>}
+                  {b.direction === 'owed' && <span className="balance-settle-action" onClick={e => { e.stopPropagation(); setDetail(b.groupName); setTab('Groups'); setPaymentPayee(b.counterpartyId); setPaymentAmount(b.amount.toFixed(2)); setPaymentNote(''); setPaymentError(''); setShowPayment(true); }} role="button" tabIndex={0} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); setDetail(b.groupName); setTab('Groups'); setPaymentPayee(b.counterpartyId); setPaymentAmount(''); setPaymentNote(''); setPaymentError(''); setShowPayment(true); } }}>Settle</span>}
                   <ChevronRight size={16}/>
                 </button>)}
                 {personalBalances.length === 0 && !personalBalancesError && <p className="empty-state">You're all caught up. When someone owes you or you owe a group member, it will appear here.</p>}
