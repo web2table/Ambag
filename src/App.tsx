@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useAuth } from './auth/AuthProvider';
 import { supabase } from './auth/AuthProvider';
 import {
@@ -25,15 +25,31 @@ const person = (id: string) => people.find(p => p.id === id) ?? { id, name: 'Mem
 
 function StyledDropdown({ value, onChange, options, placeholder }: { value: string; onChange: (value: string) => void; options: { value: string; label: string }[]; placeholder?: string }) {
   const [open, setOpen] = useState(false);
+  const [menuStyle, setMenuStyle] = useState<any>({});
+  const triggerRef = useRef<HTMLButtonElement>(null);
   const selected = options.find(option => option.value === value);
+  const toggleMenu = () => {
+    if (open) { setOpen(false); return; }
+    const rect = triggerRef.current?.getBoundingClientRect();
+    if (rect) {
+      const menuHeight = Math.min(210, options.length * 43 + 10);
+      const spaceBelow = window.innerHeight - rect.bottom;
+      const top = spaceBelow >= menuHeight + 8 || rect.top < menuHeight + 12
+        ? rect.bottom + 6
+        : rect.top - menuHeight - 6;
+      setMenuStyle({ position: 'fixed', left: rect.left, top, width: rect.width, maxHeight: menuHeight, zIndex: 1000 });
+    }
+    setOpen(true);
+  };
   return <div className="custom-select-wrap">
-    <button type="button" className={`custom-select-trigger ${open ? 'is-open' : ''}`} aria-haspopup="listbox" aria-expanded={open} onClick={() => setOpen(v => !v)}>
-      <span>{selected?.label ?? placeholder ?? 'Choose an option'}</span><ChevronDown size={17} className={open ? 'chevron-rotated' : ''}/>
+    <button ref={triggerRef} type="button" className={`custom-select-trigger ${open ? 'is-open' : ''}`} aria-haspopup="listbox" aria-expanded={open} onClick={toggleMenu}>
+      <span>{selected?.label ?? placeholder ?? 'Choose an option'}</span>
+      <ChevronDown size={17} className={open ? 'chevron-rotated' : ''}/>
     </button>
-    {open && <div className="custom-select-menu" role="listbox">
-      {options.map(option => <button type="button" role="option" aria-selected={value === option.value} key={option.value} className={`custom-select-option ${value === option.value ? 'selected' : ''}`} onClick={() => { onChange(option.value); setOpen(false); }}>
+    {open && <div className="custom-select-menu" style={menuStyle} role="listbox">
+      {options.length ? options.map(option => <button type="button" role="option" aria-selected={value === option.value} key={option.value} className={`custom-select-option ${value === option.value ? 'selected' : ''}`} onClick={() => { onChange(option.value); setOpen(false); }}>
         <span>{option.label}</span>{value === option.value && <Check size={16}/>}
-      </button>)}
+      </button>) : <p className="custom-select-empty">No group members available</p>}
     </div>}
   </div>;
 }
