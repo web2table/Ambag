@@ -82,7 +82,8 @@ export default function App() {
     const value = Number(amount);
     if (!title.trim()) { setFormError('Add a description for this expense.'); return; }
     if (!Number.isFinite(value) || value <= 0) { setFormError('Enter an amount greater than zero.'); return; }
-    if (!group || !userGroups.some(g => g.name === group)) { setFormError('Create or select a group first.'); return; }\n    if (participants.length === 0) { setFormError('Choose at least one participant.'); return; }
+    if (!group || !userGroups.some(g => g.name === group)) { setFormError('Create or select a group first.'); return; }
+    if (participants.length === 0) { setFormError('Choose at least one participant.'); return; }
     if (split === 'Custom' && customCents !== amountCents) {
       setFormError(`Your split must total ${money(amountCents / 100)}. It currently totals ${money(customCents / 100)}.`);
       return;
