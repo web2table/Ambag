@@ -114,19 +114,25 @@ function Dashboard() {
       if (!active) return;
       if (paymentsError) { setPaymentError(paymentsError.message); return; }
       setGroupSettlements(payments ?? []);
+      // Fetch expenses and splits separately to avoid ambiguous group_id joins.
       const { data: expenseRows, error: balanceError } = await supabase
-        .from('expenses').select('paid_by, expense_splits(user_id, share_amount)')
-        .eq('group_id', selected.id);
+        .from('expenses').select('id, paid_by').eq('group_id', selected.id);
       if (!active) return;
       if (balanceError) { setPaymentError(balanceError.message); return; }
+      const expenseIds = (expenseRows ?? []).map((e:any) => e.id);
+      const { data: splitRows, error: splitLoadError } = expenseIds.length
+        ? await supabase.from('expense_splits').select('expense_id, user_id, share_amount').in('expense_id', expenseIds)
+        : { data: [], error: null };
+      if (!active) return;
+      if (splitLoadError) { setPaymentError(splitLoadError.message); return; }
+      const payerByExpense = new Map((expenseRows ?? []).map((e:any) => [e.id, e.paid_by]));
       const net: Record<string, number> = {};
-      for (const expense of expenseRows ?? []) {
-        for (const share of (expense as any).expense_splits ?? []) {
-          if (share.user_id === (expense as any).paid_by) continue;
-          const value = Number(share.share_amount);
-          net[share.user_id] = (net[share.user_id] ?? 0) - value;
-          net[(expense as any).paid_by] = (net[(expense as any).paid_by] ?? 0) + value;
-        }
+      for (const share of splitRows ?? []) {
+        const expensePayer = payerByExpense.get(share.expense_id);
+        if (!expensePayer || share.user_id === expensePayer) continue;
+        const value = Number(share.share_amount);
+        net[share.user_id] = (net[share.user_id] ?? 0) - value;
+        net[expensePayer] = (net[expensePayer] ?? 0) + value;
       }
       for (const payment of payments ?? []) {
         if (payment.status !== 'confirmed') continue;
@@ -174,12 +180,22 @@ function Dashboard() {
       if (!loadedGroups.length) { if (active) { setExpenses([]); setDataLoading(false); } return; }
       const ids = loadedGroups.map(g => g.id);
       const { data: rows, error: expenseError } = await supabase.from('expenses')
-        .select('id, group_id, title, category, amount, paid_by, expense_date, expense_splits(user_id, share_amount)')
+        .select('id, group_id, title, category, amount, paid_by, expense_date')
         .in('group_id', ids).order('expense_date', { ascending: false });
       if (expenseError) { if (active) { setDataError(expenseError.message); setDataLoading(false); } return; }
+      const expenseIds = (rows ?? []).map((row:any) => row.id);
+      const { data: splitRows, error: splitError } = expenseIds.length
+        ? await supabase.from('expense_splits').select('expense_id, user_id, share_amount').in('expense_id', expenseIds)
+        : { data: [], error: null };
+      if (splitError) { if (active) { setDataError(splitError.message); setDataLoading(false); } return; }
+      const splitsByExpense = new Map<string, any[]>();
+      for (const splitRow of splitRows ?? []) {
+        const list = splitsByExpense.get(splitRow.expense_id) ?? [];
+        list.push(splitRow); splitsByExpense.set(splitRow.expense_id, list);
+      }
       const groupById = new Map(loadedGroups.map(g => [g.id, g]));
       const loadedExpenses: Expense[] = (rows ?? []).map((row: any) => {
-        const splits = row.expense_splits ?? [];
+        const splits = splitsByExpense.get(row.id) ?? [];
         const mySplit = splits.find((s: any) => s.user_id === userId);
         const shares: Record<string, number> = mySplit ? { me: Number(mySplit.share_amount) } : {};
         return { id: row.id, groupId: row.group_id, title: row.title, group: groupById.get(row.group_id)?.name ?? 'Group', category: row.category ?? 'Other', amount: Number(row.amount), paidBy: row.paid_by === userId ? 'me' : 'me', date: row.expense_date, participants: splits.map((s: any) => s.user_id === userId ? 'me' : s.user_id), shares };
