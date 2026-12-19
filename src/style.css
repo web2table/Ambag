@@ -442,3 +442,12 @@ button:focus-visible {
   white-space: nowrap;
 }
 .balance-settle-action:focus-visible { outline: 2px solid #174638; outline-offset: 2px; }
+
+
+/* Avoid a duplicate divider before the Invite People section. */
+.group-member-management .group-member-manage-row:last-child {
+  border-bottom: 0;
+}
+.group-member-management {
+  margin-bottom: 0;
+}
