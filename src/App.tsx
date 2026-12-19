@@ -92,6 +92,7 @@ function Dashboard() {
   const [inviteNotice, setInviteNotice] = useState('');
   const [groupSettlements, setGroupSettlements] = useState<any[]>([]);
   const [groupNetBalances, setGroupNetBalances] = useState<Record<string, number>>({});
+  const [groupPairBalances, setGroupPairBalances] = useState<Record<string, number>>({});
   const [showPayment, setShowPayment] = useState(false);
   const [paymentPayee, setPaymentPayee] = useState('');
   const [paymentAmount, setPaymentAmount] = useState('');
@@ -145,20 +146,26 @@ function Dashboard() {
       if (splitLoadError) { setPaymentError(splitLoadError.message); return; }
       const payerByExpense = new Map((expenseRows ?? []).map((e:any) => [e.id, e.paid_by]));
       const net: Record<string, number> = {};
+      const pairs: Record<string, number> = {};
       for (const share of splitRows ?? []) {
         const expensePayer = payerByExpense.get(share.expense_id);
         if (!expensePayer || share.user_id === expensePayer) continue;
         const value = Number(share.share_amount);
         net[share.user_id] = (net[share.user_id] ?? 0) - value;
         net[expensePayer] = (net[expensePayer] ?? 0) + value;
+        const key = `${share.user_id}->${expensePayer}`;
+        pairs[key] = (pairs[key] ?? 0) + value;
       }
       for (const payment of payments ?? []) {
         if (payment.status !== 'confirmed') continue;
         const value = Number(payment.amount);
         net[payment.payer_id] = (net[payment.payer_id] ?? 0) + value;
         net[payment.payee_id] = (net[payment.payee_id] ?? 0) - value;
+        const key = `${payment.payer_id}->${payment.payee_id}`;
+        pairs[key] = Math.max(0, (pairs[key] ?? 0) - value);
       }
       setGroupNetBalances(net);
+      setGroupPairBalances(pairs);
     })();
     return () => { active = false; };
   }, [detail, userGroups]);
@@ -433,12 +440,29 @@ function Dashboard() {
           </div>
         </>}
 
-        {detail && <div className="overlay" onClick={() => setDetail('')}><div className="sheet" onClick={e => e.stopPropagation()}>
-          <div className="sheet-heading"><div><p className="eyebrow">GROUP OVERVIEW</p><h2>{detail}</h2></div><button className="icon-button" onClick={() => setDetail('')}><X size={20}/></button></div>
+        {detail && <section className="group-detail-page">
+          <div className="sheet-heading"><div><p className="eyebrow">GROUP OVERVIEW</p><h1>{detail}</h1></div><button className="icon-button" onClick={() => setDetail('')} aria-label="Back to groups"><X size={20}/></button></div>
           <div className="detail-total"><small>TOTAL EXPENSES</small><b>{money(expenses.filter(e => e.group === detail).reduce((s, e) => s + e.amount, 0))}</b></div>
           <h3 className="subheading">Recent expenses</h3>
           {expenses.filter(e => e.group === detail).map(e => <ExpenseRow key={e.id} expense={e} onClick={() => {}} />)}
-          <h3 className="subheading">Members · {groupMembers.length}</h3>
+          <h3 className="subheading">Your balance</h3>
+          <div className="detail-total personal-balance">
+            <small>YOUR NET POSITION IN THIS GROUP</small>
+            <b>{(groupNetBalances[userId] ?? 0) > 0.009 ? `You are owed ${money(groupNetBalances[userId])}` : (groupNetBalances[userId] ?? 0) < -0.009 ? `You owe ${money(Math.abs(groupNetBalances[userId] ?? 0))}` : 'You are all settled'}</b>
+          </div>
+          <div className="member-balance-list personal-debts">
+            {groupMembers.filter(member => member.id !== userId).map(member => {
+              const youOwe = groupPairBalances[`${userId}->${member.id}`] ?? 0;
+              const theyOwe = groupPairBalances[`${member.id}->${userId}`] ?? 0;
+              return <div className="member-debt-card" key={member.id}>
+                <b>{member.name}</b>
+                {youOwe > 0.009 ? <p className="balance-negative">You owe {money(youOwe)} to {member.name}</p> : null}
+                {theyOwe > 0.009 ? <p className="balance-positive">{member.name} owes you {money(theyOwe)}</p> : null}
+                {youOwe <= 0.009 && theyOwe <= 0.009 ? <p className="muted">You're settled with {member.name}.</p> : null}
+              </div>;
+            })}
+          </div>
+          <h3 className="subheading">Group members · {groupMembers.length}</h3>
           <div className="member-balance-list">{groupMembers.map(member => {
             const balance = groupNetBalances[member.id] ?? 0;
             return <div className="member-balance-row" key={member.id}>
@@ -551,7 +575,7 @@ function Dashboard() {
           {inviteLink && <div className="invite-link"><input className="field" readOnly value={inviteLink}/><button className="icon-button invite-copy-button" aria-label="Copy invitation link" title="Copy link" onClick={() => {void navigator.clipboard.writeText(inviteLink);setInviteNotice('Invite link copied.');}}><Copy size={17}/></button></div>}
           {inviteNotice && <p className="success-note">{inviteNotice}</p>}
           {inviteError && <p className="form-error" role="alert">{inviteError}</p>}
-        </div></div>}
+        </section>}
 
         {showAdd && <div className="overlay" onClick={() => setShowAdd(false)}><div className="sheet add-sheet" onClick={e => e.stopPropagation()}>
           <div className="sheet-heading"><div><p className="eyebrow">SHARE THE COST</p><h2>Add an expense</h2></div><button className="icon-button" onClick={() => { setShowAdd(false); setFormError(''); }}><X size={20}/></button></div>
