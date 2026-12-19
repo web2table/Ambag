@@ -431,9 +431,15 @@ function Dashboard() {
     setParticipants([...expense.participants]); setSplit('Custom'); setCustomShares(Object.fromEntries(Object.entries(expense.shares).map(([id, share]) => [id, String(share)])));
     setFormError(''); setShowAdd(true);
   };
-  const openAddExpense = async () => {
+  const openAddExpense = () => {
     setFormError('');
+    setEditingExpenseId(null);
+    setTitle('');
+    setAmount('');
+    setCategory('Food');
     setPayer('me');
+    setSplit('Equal');
+    setCustomShares({});
     const selected = userGroups.find(g => g.name === group) ?? userGroups[0];
     if (!selected) {
       setGroup('');
@@ -441,44 +447,50 @@ function Dashboard() {
       setShowAdd(true);
       return;
     }
-    // Refresh the selected group's membership at the moment the form opens.
-    // This avoids relying on stale or partially-loaded group-card state.
-    const { data: memberships, error: membershipError } = await supabase
-      .from('group_members').select('user_id').eq('group_id', selected.id);
-    if (membershipError) {
-      setFormError(`Couldn't load this group's members: ${membershipError.message}`);
-      setGroup(selected.name);
-      setShowAdd(true);
-      return;
-    }
-    const memberIds = [...new Set((memberships ?? []).map((row:any) => row.user_id as string))];
-    const { data: profiles, error: profileError } = memberIds.length
-      ? await supabase.from('profiles').select('id, display_name, email, avatar_url').in('id', memberIds)
-      : { data: [], error: null };
-    if (profileError) {
-      setFormError(`Couldn't load member profiles: ${profileError.message}`);
-      setGroup(selected.name);
-      setShowAdd(true);
-      return;
-    }
-    const profileById = new Map((profiles ?? []).map((p:any) => [p.id, p]));
-    const refreshedDirectory: Member[] = memberIds.map(id => {
-      const profile:any = profileById.get(id);
-      const isMe = id === userId;
-      const name = isMe ? 'You' : (profile?.display_name || profile?.email?.split('@')[0] || 'Ambag member');
-      return { id: isMe ? 'me' : id, name, initials: name.slice(0,1).toUpperCase(), color: isMe ? '#d9e8d8' : '#e5e9df' };
-    });
-    const refreshedMemberIds = memberIds.map(id => id === userId ? 'me' : id);
-    setMemberDirectory(old => {
-      const byId = new Map(old.map(member => [member.id, member]));
-      refreshedDirectory.forEach(member => byId.set(member.id, member));
-      return [...byId.values()];
-    });
-    setUserGroups(old => old.map(g => g.id === selected.id ? { ...g, members: refreshedMemberIds } : g));
+
+    // Open the sheet immediately using the members already in app state.
     setGroup(selected.name);
-    setParticipants(refreshedMemberIds);
-    setCustomShares({});
+    const cachedMembers = selected.members.length ? selected.members : ['me'];
+    setParticipants(cachedMembers);
     setShowAdd(true);
+
+    // Refresh membership and names in the background; never block opening the form.
+    void (async () => {
+      const { data: memberships, error: membershipError } = await supabase
+        .from('group_members').select('user_id').eq('group_id', selected.id);
+      if (membershipError) {
+        setFormError(`Couldn't refresh this group's members: ${membershipError.message}`);
+        return;
+      }
+      const memberIds = [...new Set((memberships ?? []).map((row:any) => row.user_id as string))];
+      if (!memberIds.length) {
+        setParticipants(['me']);
+        setUserGroups(old => old.map(g => g.id === selected.id ? { ...g, members: ['me'] } : g));
+        return;
+      }
+      const { data: profiles, error: profileError } = await supabase
+        .from('profiles').select('id, display_name, email, avatar_url').in('id', memberIds);
+      if (profileError) {
+        setFormError(`Couldn't refresh member profiles: ${profileError.message}`);
+        return;
+      }
+      const profileById = new Map((profiles ?? []).map((p:any) => [p.id, p]));
+      const refreshedDirectory: Member[] = memberIds.map(id => {
+        const profile:any = profileById.get(id);
+        const isMe = id === userId;
+        const name = isMe ? 'You' : (profile?.display_name || profile?.email?.split('@')[0] || 'Ambag member');
+        return { id: isMe ? 'me' : id, name, initials: name.slice(0,1).toUpperCase(), color: isMe ? '#d9e8d8' : '#e5e9df' };
+      });
+      const refreshedMemberIds = memberIds.map(id => id === userId ? 'me' : id);
+      setMemberDirectory(old => {
+        const byId = new Map(old.map(member => [member.id, member]));
+        refreshedDirectory.forEach(member => byId.set(member.id, member));
+        return [...byId.values()];
+      });
+      setUserGroups(old => old.map(g => g.id === selected.id ? { ...g, members: refreshedMemberIds } : g));
+      setParticipants(old => old.length ? old.filter(id => refreshedMemberIds.includes(id)) : refreshedMemberIds);
+      setPayer(old => refreshedMemberIds.includes(old) ? old : 'me');
+    })();
   };
 
   const navigation = [
