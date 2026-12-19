@@ -429,7 +429,7 @@ function Dashboard() {
               return <div className="member-debt-card" key={member.id}>
                 <div className="member-debt-heading">
                   <b>{member.name}</b>
-                  {youOwe > 0.009 ? <button className="text-button member-record-payment" onClick={() => { setPaymentPayee(member.id); setShowPayment(true); setPaymentError(''); }}> <HandCoins size={14}/> Record payment</button> : null}
+                  {youOwe > 0.009 ? <button className="text-button member-record-payment" onClick={() => { setPaymentPayee(member.id); setShowPayment(true); setPaymentError(''); }}> <HandCoins size={14}/> Settle</button> : null}
                 </div>
                 {youOwe > 0.009 ? <p className="balance-negative">You owe {money(youOwe)} to {member.name}</p> : null}
                 {theyOwe > 0.009 ? <p className="balance-positive">{member.name} owes you {money(theyOwe)}</p> : null}
