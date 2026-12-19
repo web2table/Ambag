@@ -384,6 +384,7 @@ function Dashboard() {
                         const { error } = await supabase.rpc('respond_to_group_payment',{p_settlement_id:p.id,p_approve:true});
                         if (error) { setPaymentError(error.message); return; }
                         setGroupSettlements(old => old.map(x => x.id === p.id ? {...x,status:'confirmed',confirmed_at:new Date().toISOString()} : x));
+                        setGroupNetBalances(old => ({...old,[p.payer_id]:(old[p.payer_id] ?? 0) + Number(p.amount),[p.payee_id]:(old[p.payee_id] ?? 0) - Number(p.amount)}));
                       })();
                     }}>Confirm</button>
                     <button className="text-button" onClick={() => {
