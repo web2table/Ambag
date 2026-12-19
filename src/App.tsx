@@ -118,6 +118,79 @@ function Dashboard() {
   const [paymentNote, setPaymentNote] = useState('');
   const [paymentError, setPaymentError] = useState('');
   const [paymentBusy, setPaymentBusy] = useState(false);
+  const [personalBalances, setPersonalBalances] = useState<{groupId:string;groupName:string;counterpartyId:string;counterpartyName:string;direction:'owed'|'owes';amount:number}[]>([]);
+  const [personalBalancesError, setPersonalBalancesError] = useState('');
+
+  useEffect(() => {
+    let active = true;
+    const loadPersonalBalances = async () => {
+      setPersonalBalancesError('');
+      if (!userId || userGroups.length === 0) { setPersonalBalances([]); return; }
+      const groupIds = userGroups.map(g => g.id);
+      const { data: expenseRows, error: expenseError } = await supabase
+        .from('expenses').select('id, group_id, paid_by').in('group_id', groupIds);
+      if (!active) return;
+      if (expenseError) { setPersonalBalancesError(expenseError.message); return; }
+      const ids = (expenseRows ?? []).map((e:any) => e.id);
+      const [{ data: splits, error: splitError }, { data: payments, error: paymentError }] = await Promise.all([
+        ids.length ? supabase.from('expense_splits').select('expense_id, group_id, user_id, share_amount').in('expense_id', ids) : Promise.resolve({data:[],error:null} as any),
+        supabase.from('settlements').select('group_id, payer_id, payee_id, amount, status').in('group_id', groupIds)
+      ]);
+      if (!active) return;
+      if (splitError || paymentError) { setPersonalBalancesError(splitError?.message || paymentError?.message || 'Unable to load balances.'); return; }
+      const expenseMap = new Map((expenseRows ?? []).map((e:any) => [e.id, e]));
+      const pairAmounts = new Map<string, number>();
+      const addPair = (groupId:string, debtor:string, creditor:string, amount:number) => {
+        if (!debtor || !creditor || debtor === creditor || !Number.isFinite(amount) || amount <= 0) return;
+        const key = [groupId, debtor, creditor].join('|');
+        pairAmounts.set(key, (pairAmounts.get(key) ?? 0) + amount);
+      };
+      for (const splitRow of splits ?? []) {
+        const expense:any = expenseMap.get(splitRow.expense_id);
+        if (expense && splitRow.user_id !== expense.paid_by) addPair(expense.group_id, splitRow.user_id, expense.paid_by, Number(splitRow.share_amount));
+      }
+      for (const payment of payments ?? []) {
+        if (payment.status === 'confirmed') {
+          const key = [payment.group_id, payment.payer_id, payment.payee_id].join('|');
+          pairAmounts.set(key, Math.max(0, (pairAmounts.get(key) ?? 0) - Number(payment.amount)));
+        }
+      }
+      const groupNames = new Map(userGroups.map(g => [g.id, g.name]));
+      const peopleIds = new Set<string>();
+      const rows:{groupId:string;groupName:string;counterpartyId:string;counterpartyName:string;direction:'owed'|'owes';amount:number}[] = [];
+      const processed = new Set<string>();
+      for (const [key, amount] of pairAmounts) {
+        const [groupId, debtor, creditor] = key.split('|');
+        if (processed.has(key)) continue;
+        const reverseKey = [groupId, creditor, debtor].join('|');
+        const reverse = pairAmounts.get(reverseKey) ?? 0;
+        processed.add(key); processed.add(reverseKey);
+        const net = amount - reverse;
+        if (Math.abs(net) < 0.005 || (debtor !== userId && creditor !== userId)) continue;
+        const counterpartyId = debtor === userId ? creditor : debtor;
+        peopleIds.add(counterpartyId);
+        rows.push({
+          groupId, groupName: groupNames.get(groupId) ?? 'Group',
+          counterpartyId, counterpartyName: '',
+          direction: debtor === userId ? 'owes' : 'owed',
+          amount: Math.abs(net)
+        });
+      }
+      const { data: profiles, error: profilesError } = peopleIds.size
+        ? await supabase.from('profiles').select('id, display_name, email').in('id', [...peopleIds])
+        : {data:[],error:null};
+      if (!active) return;
+      if (profilesError) { setPersonalBalancesError(profilesError.message); return; }
+      const profileMap = new Map((profiles ?? []).map((p:any) => [p.id, p]));
+      for (const row of rows) {
+        const p:any = profileMap.get(row.counterpartyId);
+        row.counterpartyName = p?.display_name || p?.email?.split('@')[0] || 'Ambag member';
+      }
+      setPersonalBalances(rows.sort((a,b) => a.groupName.localeCompare(b.groupName) || a.counterpartyName.localeCompare(b.counterpartyName)));
+    };
+    void loadPersonalBalances();
+    return () => { active = false; };
+  }, [userId, userGroups, realtimeRefresh]);
 
   const activeGroup = userGroups.find(g => g.name === group);
   const person = (id: string) => memberDirectory.find(p => p.id === id) ?? (id === 'me' ? people[0] : { id, name: 'Member', initials: 'M', color: '#d9e8d8' });
@@ -599,15 +672,28 @@ function Dashboard() {
         </>)}
 
         {tab === 'Balances' && <>
-          <div className="page-heading"><p className="eyebrow">SETTLE UP</p><h1>Balances</h1><p className="muted">A clear picture of who owes what.</p></div>
-          <div className="group-list" style={{marginTop:14}}>
-            {userGroups.map(g => <button className="group-list-row" key={g.id} onClick={() => setDetail(g.name)}>
-              <span className={`group-icon ${g.tint}`}><g.icon size={20}/></span>
-              <span className="grow"><b>{g.name}</b><small>{expenses.filter(e => e.groupId === g.id).length} expenses · {money(g.amount)} total recorded</small></span>
-              <ChevronRight size={18}/>
-            </button>)}
-            {userGroups.length === 0 && <p className="empty-state">Create or join a group to see its balances here.</p>}
-          </div>
+          <div className="page-heading"><p className="eyebrow">SETTLE UP</p><h1>Balances</h1><p className="muted">Your outstanding balances across all groups.</p></div>
+          {(() => {
+            const owed = personalBalances.filter(b => b.direction === 'owes').reduce((sum,b) => sum + b.amount, 0);
+            const owe = personalBalances.filter(b => b.direction === 'owed').reduce((sum,b) => sum + b.amount, 0);
+            return <>
+              <div className="personal-balance-summary">
+                <div><small>YOU ARE OWED</small><strong>{money(owed)}</strong></div>
+                <div><small>YOU OWE</small><strong>{money(owe)}</strong></div>
+              </div>
+              <section className="personal-balance-section">
+                <div className="section-heading"><h3>People to settle with</h3><span>{personalBalances.length} {personalBalances.length === 1 ? 'balance' : 'balances'}</span></div>
+                {personalBalancesError && <p className="form-error">{personalBalancesError}</p>}
+                {personalBalances.map((b,i) => <button className="personal-balance-row" key={b.groupId + b.counterpartyId + i} onClick={() => { setDetail(b.groupName); setTab('Groups'); }}>
+                  <span className="group-icon sage"><Users size={18}/></span>
+                  <span className="grow"><b>{b.counterpartyName}</b><small>{b.groupName} · {b.direction === 'owes' ? 'Owes you' : 'You owe'}</small></span>
+                  <strong className={b.direction === 'owes' ? 'balance-positive' : 'balance-negative'}>{money(b.amount)}</strong>
+                  <ChevronRight size={16}/>
+                </button>)}
+                {personalBalances.length === 0 && !personalBalancesError && <p className="empty-state">You're all caught up. When someone owes you or you owe a group member, it will appear here.</p>}
+              </section>
+            </>;
+          })()}
         </>}
 
         {tab === 'Profile' && <>
