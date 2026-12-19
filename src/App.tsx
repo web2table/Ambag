@@ -284,7 +284,7 @@ function Dashboard() {
           if (!name) { setGroupError('Enter a name for your group.'); return; }
           if (userGroups.some(g => g.name.toLowerCase() === name.toLowerCase())) { setGroupError('A group with that name already exists. Try another name.'); return; }
           void (async () => {
-            const { data: created, error: createError } = await supabase.from('groups').insert({ name, created_by: userId }).select('id, name').single();
+            const { data: created, error: createError } = await supabase.rpc('create_group', { p_name: name }).single();
             if (createError || !created) { setGroupError(createError?.message ?? 'Could not create this group.'); return; }
             setUserGroups(old => [...old, { id: created.id, name: created.name, members: ['me'], amount: 0, icon: Users, tint: 'sage' }]);
             setGroup(created.name); setParticipants(['me']); setShowCreateGroup(false); setTab('Groups');
