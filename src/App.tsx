@@ -4,7 +4,7 @@ import { supabase } from './auth/AuthProvider';
 import {
   Home, Users, Plus, Wallet, UserRound, Utensils, Car, ShoppingBasket,
   House, Plane, ChevronRight, ChevronDown, Bell, X, Check, Search, HandCoins,
-  Settings, Receipt, LogOut, ShoppingBag
+  Settings, Receipt, LogOut, ShoppingBag, Copy
 } from 'lucide-react';
 
 type Member = { id: string; name: string; initials: string; color: string };
