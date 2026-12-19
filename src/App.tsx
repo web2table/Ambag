@@ -245,10 +245,16 @@ function Dashboard() {
 
         {tab === 'Balances' && <>
           <div className="page-heading"><p className="eyebrow">SETTLE UP</p><h1>Balances</h1><p className="muted">A clear picture of who owes what.</p></div>
-          <div className="balance-summary"><div><small>YOU ARE OWED</small><b className="positive">{money(Math.max(net, 0))}</b></div><div><small>YOU OWE</small><b>{money(Math.max(-net, 0))}</b></div></div>
-          <h3 className="subheading">Your recorded activity</h3>
-          <p className="muted">{expenses.length ? 'Your totals are calculated from expenses and your saved shares.' : 'Your balances will appear here after you record expenses in a group.'}</p>
-          <div className="activity-list" style={{marginTop:14}}>{expenses.map(e => <ExpenseRow key={e.id} expense={e} onClick={() => setDetail(e.group)} />)}</div>
+          <h3 className="subheading">Balances by group</h3>
+          <p className="muted">Open a group to see its expenses and member balances. Each group is tracked separately.</p>
+          <div className="group-list" style={{marginTop:14}}>
+            {userGroups.map(g => <button className="group-list-row" key={g.id} onClick={() => setDetail(g.name)}>
+              <span className={`group-icon ${g.tint}`}><g.icon size={20}/></span>
+              <span className="grow"><b>{g.name}</b><small>{expenses.filter(e => e.groupId === g.id).length} expenses · {money(g.amount)} total recorded</small></span>
+              <ChevronRight size={18}/>
+            </button>)}
+            {userGroups.length === 0 && <p className="empty-state">Create or join a group to see its balances here.</p>}
+          </div>
         </>}
 
         {tab === 'Profile' && <>
