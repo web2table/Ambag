@@ -19,3 +19,9 @@
 .total-valid{color:#34734d}.total-invalid{color:#b45e4c}
 .form-error{margin:11px 0 0;padding:10px 12px;border-radius:9px;background:#faeee9;color:#a34f40;font-size:11px;line-height:1.4}
 .split-breakdown .split-hint,.custom-breakdown .split-hint{margin:7px 0 2px}
+
+
+/* Create your own named group */
+.group-name-hint{font-size:10px;line-height:1.5;color:#879389;margin:7px 1px 2px}
+.create-group-sheet .choice-list{margin-bottom:4px}
+.create-group-sheet .primary-button{margin-top:18px}
