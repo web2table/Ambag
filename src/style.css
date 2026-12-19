@@ -259,3 +259,33 @@ button:focus-visible {
   .payment-modal-backdrop { align-items: center; padding: 16px; }
   .payment-form.payment-modal { max-height: 88dvh; }
 }
+
+
+/* Keep the Ambag quote, but remove the decorative hero-card treatment. */
+.ambag-hero {
+  min-height: 0;
+  margin: 18px 0 24px;
+  padding: 0;
+  display: flex;
+  gap: 8px;
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink, #173f35);
+  box-shadow: none;
+}
+.ambag-hero::before,
+.ambag-hero::after,
+.ambag-hero-mark { display: none; }
+.ambag-hero-attribution {
+  margin-top: 0;
+  color: var(--muted, #7d887f);
+  font-size: 12px;
+}
+.ambag-hero h2 {
+  max-width: none;
+  color: var(--ink, #173f35);
+  font-size: clamp(20px, 5.5vw, 25px);
+  letter-spacing: -.5px;
+}
