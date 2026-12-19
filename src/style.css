@@ -229,3 +229,33 @@ button:focus-visible {
   outline: none;
   box-shadow: none;
 }
+
+
+/* Payment request modal */
+.payment-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(18, 38, 31, .48);
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+}
+.payment-form.payment-modal {
+  width: min(100%, 430px);
+  max-height: min(88dvh, 720px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  margin: 0;
+  padding: 20px;
+  border-radius: 20px;
+  background: #fbfaf6;
+  box-shadow: 0 22px 70px rgba(17, 39, 31, .22);
+}
+@media (max-width: 520px) {
+  .payment-modal-backdrop { align-items: center; padding: 16px; }
+  .payment-form.payment-modal { max-height: 88dvh; }
+}
