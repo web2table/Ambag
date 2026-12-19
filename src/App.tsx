@@ -23,6 +23,21 @@ const initialGroups: Group[] = [];
 const money = (n: number) => '₱' + n.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const person = (id: string) => people.find(p => p.id === id) ?? { id, name: 'Member', initials: 'M', color: '#d9e8d8' };
 
+function StyledDropdown({ value, onChange, options, placeholder }: { value: string; onChange: (value: string) => void; options: { value: string; label: string }[]; placeholder?: string }) {
+  const [open, setOpen] = useState(false);
+  const selected = options.find(option => option.value === value);
+  return <div className="custom-select-wrap">
+    <button type="button" className={`custom-select-trigger ${open ? 'is-open' : ''}`} aria-haspopup="listbox" aria-expanded={open} onClick={() => setOpen(v => !v)}>
+      <span>{selected?.label ?? placeholder ?? 'Choose an option'}</span><ChevronDown size={17} className={open ? 'chevron-rotated' : ''}/>
+    </button>
+    {open && <div className="custom-select-menu" role="listbox">
+      {options.map(option => <button type="button" role="option" aria-selected={value === option.value} key={option.value} className={`custom-select-option ${value === option.value ? 'selected' : ''}`} onClick={() => { onChange(option.value); setOpen(false); }}>
+        <span>{option.label}</span>{value === option.value && <Check size={16}/>}
+      </button>)}
+    </div>}
+  </div>;
+}
+
 function ExpenseRow({ expense, onClick }: { expense: Expense; onClick: () => void }) {
   const Icon = expense.category === 'Food' ? Utensils :
     expense.category === 'Transport' ? Car :
@@ -387,16 +402,11 @@ function Dashboard() {
             <div className="section-heading"><h3 className="subheading">Payments</h3><button className="text-button" onClick={() => {setShowPayment(v => !v);setPaymentError('');}}> <HandCoins size={15}/> {showPayment ? 'Cancel' : 'Record payment'}</button></div>
             {showPayment && <div className="payment-form">
               <label className="field-label">Paid to</label>
-              <select className="field" value={paymentPayee} onChange={e => setPaymentPayee(e.target.value)}>
-                <option value="">Choose recipient</option>
-                {groupMembers.filter(m => m.id !== userId).map(m => <option key={m.id} value={m.id}>{m.name}</option>)}
-              </select>
+              <StyledDropdown value={paymentPayee} onChange={setPaymentPayee} placeholder="Choose recipient" options={groupMembers.filter(m => m.id !== userId).map(m => ({ value: m.id, label: m.name }))}/>
               <label className="field-label">Amount paid</label>
               <div className="amount-field"><b>₱</b><input type="number" min="0.01" step="0.01" inputMode="decimal" placeholder="0.00" value={paymentAmount} onChange={e => setPaymentAmount(e.target.value)}/></div>
               <label className="field-label">Payment method</label>
-              <select className="field" value={paymentMethod} onChange={e => setPaymentMethod(e.target.value)}>
-                {['GCash','Cash','Bank transfer','Maya','Other'].map(m => <option key={m}>{m}</option>)}
-              </select>
+              <StyledDropdown value={paymentMethod} onChange={setPaymentMethod} options={['GCash','Cash','Bank transfer','Maya','Other'].map(method => ({ value: method, label: method }))}/>
               <label className="field-label">Note (optional)</label>
               <input className="field" placeholder="e.g. Boracay hotel share" value={paymentNote} onChange={e => setPaymentNote(e.target.value)}/>
               <p className="split-hint">The recipient must confirm this payment before it reduces the outstanding balance.</p>
