@@ -469,7 +469,7 @@ function Dashboard() {
           </div>
 
           <div className="settlement-section">
-            {showPayment && <div className="payment-form">
+            {showPayment && <div className="payment-modal-backdrop" onClick={() => { if (!paymentBusy) { setShowPayment(false); setPaymentError(""); } }}><div className="payment-form payment-modal" role="dialog" aria-modal="true" aria-label="Send payment for confirmation" onClick={e => e.stopPropagation()}>
               <p className="payment-recipient-label">Payment to <b>{groupMembers.find(m => m.id === paymentPayee)?.name ?? 'selected member'}</b></p>
               <button className="text-button payment-cancel" onClick={() => { setShowPayment(false); setPaymentError(''); }}>Cancel</button>
               <label className="field-label">Amount paid</label>
@@ -503,7 +503,7 @@ function Dashboard() {
                   setInviteNotice('Payment request sent. The recipient must confirm it.');
                 })();
               }}>{paymentBusy ? 'Sending request…' : 'Send for confirmation'}</button>
-            </div>}
+            </div></div>}
             <div className="payment-list">
               {groupSettlements.filter(p => p.payee_id === userId && p.status === 'pending').map(p => {
                 const sender = groupMembers.find(m => m.id === p.payer_id)?.name || 'A group member';
