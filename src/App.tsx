@@ -444,7 +444,7 @@ function Dashboard() {
           <div className="sheet-heading"><div><p className="eyebrow">GROUP OVERVIEW</p><h1>{detail}</h1></div><button className="icon-button" onClick={() => setDetail('')} aria-label="Back to groups"><X size={20}/></button></div>
           <div className="detail-total"><small>TOTAL EXPENSES</small><b>{money(expenses.filter(e => e.group === detail).reduce((s, e) => s + e.amount, 0))}</b></div>
           <h3 className="subheading">Recent expenses</h3>
-          {expenses.filter(e => e.group === detail).map(e => <ExpenseRow key={e.id} expense={e} onClick={() => {}} />)}
+          {expenses.filter(e => e.group === detail).map(e => <ExpenseRow key={e.id} expense={e} getPersonName={id => memberDirectory.find(m => m.id === id)?.name ?? 'Member'} onClick={() => {}} />)}
           <h3 className="subheading">Your balance</h3>
           <div className="detail-total personal-balance">
             <small>YOUR NET POSITION IN THIS GROUP</small>
