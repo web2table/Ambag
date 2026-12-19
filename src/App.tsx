@@ -427,16 +427,7 @@ function Dashboard() {
               </div>;
             })}
           </div>
-          <h3 className="subheading">Group members · {groupMembers.length}</h3>
-          <div className="member-balance-list">{groupMembers.map(member => {
-            const balance = groupNetBalances[member.id] ?? 0;
-            return <div className="member-balance-row" key={member.id}>
-              <span>{member.name}{member.role === 'owner' ? ' · Owner' : ''}</span>
-              <b className={balance > 0.009 ? 'balance-positive' : balance < -0.009 ? 'balance-negative' : ''}>
-                {balance > 0.009 ? `Gets back ${money(balance)}` : balance < -0.009 ? `Owes ${money(Math.abs(balance))}` : 'Settled'}
-              </b>
-            </div>;
-          })}</div>
+
           <div className="settlement-section">
             <div className="section-heading"><h3 className="subheading">Payments</h3><button className="text-button" onClick={() => {setShowPayment(v => !v);setPaymentError('');}}> <HandCoins size={15}/> {showPayment ? 'Cancel' : 'Record payment'}</button></div>
             {showPayment && <div className="payment-form">
