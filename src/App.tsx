@@ -74,6 +74,14 @@ function Dashboard() {
   const [inviteError, setInviteError] = useState('');
   const [inviteBusy, setInviteBusy] = useState(false);
   const [inviteNotice, setInviteNotice] = useState('');
+  const [groupSettlements, setGroupSettlements] = useState<any[]>([]);
+  const [showPayment, setShowPayment] = useState(false);
+  const [paymentPayee, setPaymentPayee] = useState('');
+  const [paymentAmount, setPaymentAmount] = useState('');
+  const [paymentMethod, setPaymentMethod] = useState('GCash');
+  const [paymentNote, setPaymentNote] = useState('');
+  const [paymentError, setPaymentError] = useState('');
+  const [paymentBusy, setPaymentBusy] = useState(false);
 
   const activeGroup = userGroups.find(g => g.name === group);
 
@@ -99,6 +107,12 @@ function Dashboard() {
         const profile:any = profileById.get(row.user_id);
         return { id: row.user_id, name: profile?.display_name || profile?.email?.split('@')[0] || 'Ambag member', email: profile?.email || '', role: row.role, avatar: profile?.avatar_url || '' };
       }));
+      const { data: payments, error: paymentsError } = await supabase
+        .from('settlements').select('id, payer_id, payee_id, amount, status, payment_method, note, created_at, confirmed_at')
+        .eq('group_id', selected.id).order('created_at', { ascending: false });
+      if (!active) return;
+      if (paymentsError) { setPaymentError(paymentsError.message); return; }
+      setGroupSettlements(payments ?? []);
     })();
     return () => { active = false; };
   }, [detail, userGroups]);
@@ -287,6 +301,76 @@ function Dashboard() {
           {expenses.filter(e => e.group === detail).map(e => <ExpenseRow key={e.id} expense={e} onClick={() => {}} />)}
           <h3 className="subheading">Members · {groupMembers.length}</h3>
           <div className="member-chips">{groupMembers.map(member => <span key={member.id}>{member.name}{member.role === 'owner' ? ' · Owner' : ''}</span>)}</div>
+          <div className="settlement-section">
+            <div className="section-heading"><h3 className="subheading">Payments</h3><button className="text-button" onClick={() => {setShowPayment(v => !v);setPaymentError('');}}> <HandCoins size={15}/> {showPayment ? 'Cancel' : 'Record payment'}</button></div>
+            {showPayment && <div className="payment-form">
+              <label className="field-label">Paid to</label>
+              <select className="field" value={paymentPayee} onChange={e => setPaymentPayee(e.target.value)}>
+                <option value="">Choose recipient</option>
+                {groupMembers.filter(m => m.id !== userId).map(m => <option key={m.id} value={m.id}>{m.name}</option>)}
+              </select>
+              <label className="field-label">Amount paid</label>
+              <div className="amount-field"><b>₱</b><input type="number" min="0.01" step="0.01" inputMode="decimal" placeholder="0.00" value={paymentAmount} onChange={e => setPaymentAmount(e.target.value)}/></div>
+              <label className="field-label">Payment method</label>
+              <select className="field" value={paymentMethod} onChange={e => setPaymentMethod(e.target.value)}>
+                {['GCash','Cash','Bank transfer','Maya','Other'].map(m => <option key={m}>{m}</option>)}
+              </select>
+              <label className="field-label">Note (optional)</label>
+              <input className="field" placeholder="e.g. Boracay hotel share" value={paymentNote} onChange={e => setPaymentNote(e.target.value)}/>
+              <p className="split-hint">The recipient must confirm this payment before it reduces the outstanding balance.</p>
+              {paymentError && <p className="form-error" role="alert">{paymentError}</p>}
+              <button className="primary-button full" disabled={paymentBusy || !paymentPayee || !(Number(paymentAmount) > 0)} onClick={() => {
+                setPaymentBusy(true); setPaymentError('');
+                void (async () => {
+                  const { data, error } = await supabase.rpc('record_group_payment', {
+                    p_group_id: userGroups.find(g => g.name === detail)?.id,
+                    p_payee_id: paymentPayee,
+                    p_amount: Number(paymentAmount),
+                    p_payment_method: paymentMethod,
+                    p_note: paymentNote || null
+                  });
+                  setPaymentBusy(false);
+                  if (error) { setPaymentError(error.message); return; }
+                  setPaymentAmount(''); setPaymentNote(''); setPaymentPayee(''); setShowPayment(false);
+                  const selected = userGroups.find(g => g.name === detail);
+                  if (selected) {
+                    const { data: refreshed } = await supabase.from('settlements')
+                      .select('id, payer_id, payee_id, amount, status, payment_method, note, created_at, confirmed_at')
+                      .eq('group_id', selected.id).order('created_at', { ascending: false });
+                    setGroupSettlements(refreshed ?? []);
+                  }
+                  setInviteNotice('Payment request sent. The recipient must confirm it.');
+                })();
+              }}>{paymentBusy ? 'Sending request…' : 'Send for confirmation'}</button>
+            </div>}
+            <div className="payment-list">
+              {groupSettlements.filter(p => p.payee_id === userId && p.status === 'pending').map(p => {
+                const sender = groupMembers.find(m => m.id === p.payer_id)?.name || 'A group member';
+                return <div className="payment-request" key={p.id}>
+                  <div><b>{sender} says they paid you {money(Number(p.amount))}</b><small>{p.payment_method} · Awaiting your confirmation</small>{p.note && <small>{p.note}</small>}</div>
+                  <div className="payment-actions">
+                    <button className="primary-button" onClick={() => {
+                      void (async () => {
+                        const { error } = await supabase.rpc('respond_to_group_payment',{p_settlement_id:p.id,p_approve:true});
+                        if (error) { setPaymentError(error.message); return; }
+                        setGroupSettlements(old => old.map(x => x.id === p.id ? {...x,status:'confirmed',confirmed_at:new Date().toISOString()} : x));
+                      })();
+                    }}>Confirm</button>
+                    <button className="text-button" onClick={() => {
+                      void (async () => {
+                        const { error } = await supabase.rpc('respond_to_group_payment',{p_settlement_id:p.id,p_approve:false});
+                        if (error) { setPaymentError(error.message); return; }
+                        setGroupSettlements(old => old.map(x => x.id === p.id ? {...x,status:'rejected'} : x));
+                      })();
+                    }}>Decline</button>
+                  </div>
+                </div>;
+              })}
+              {groupSettlements.filter(p => p.status === 'confirmed').length > 0 && <div className="confirmed-payment-total"><span>Confirmed repayments</span><b>{money(groupSettlements.filter(p => p.status === 'confirmed').reduce((s,p) => s + Number(p.amount),0))}</b></div>}
+              {groupSettlements.filter(p => p.payer_id === userId && p.status === 'pending').map(p => <p className="split-hint" key={p.id}>Your payment of {money(Number(p.amount))} is awaiting confirmation from {groupMembers.find(m => m.id === p.payee_id)?.name || 'the recipient'}.</p>)}
+              {paymentError && !showPayment && <p className="form-error" role="alert">{paymentError}</p>}
+            </div>
+          </div>
           <h3 className="subheading">Invite people</h3>
           <label className="field-label">Email address</label>
           <input className="field" type="email" placeholder="friend@example.com" value={inviteEmail} onChange={e => {setInviteEmail(e.target.value);setInviteError('');setInviteNotice('');}}/>
