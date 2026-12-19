@@ -68,3 +68,7 @@
 .invite-link { display: grid; gap: 8px; margin-top: 10px; }
 .invite-link .field { font-size: 11px; }
 .sheet .outline-button.full { width: 100%; justify-content: center; margin-top: 9px; }
+
+.invite-link { display: flex; align-items: center; gap: 8px; }
+.invite-link .field { flex: 1; min-width: 0; }
+.invite-copy-button { flex: 0 0 42px; width: 42px; height: 42px; display: inline-flex; align-items: center; justify-content: center; }
