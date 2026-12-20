@@ -692,7 +692,6 @@ function Dashboard() {
                   </div>
                 </div>;
               })}
-              {groupSettlements.filter(p => p.status === 'confirmed').length > 0 && <div className="confirmed-payment-total"><span>Confirmed repayments</span><b>{money(groupSettlements.filter(p => p.status === 'confirmed').reduce((s,p) => s + Number(p.amount),0))}</b></div>}
               {groupSettlements.filter(p => p.payer_id === userId && p.status === 'pending').map(p => <p className="split-hint" key={p.id}>Your payment of {money(Number(p.amount))} is awaiting confirmation from {groupMembers.find(m => m.id === p.payee_id)?.name || 'the recipient'}.</p>)}
               {paymentError && !showPayment && <p className="form-error" role="alert">{paymentError}</p>}
             </div>
