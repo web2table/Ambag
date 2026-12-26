@@ -119,6 +119,7 @@ function Dashboard() {
   const [paymentError, setPaymentError] = useState('');
   const [paymentBusy, setPaymentBusy] = useState(false);
   const [removeMemberBusyId, setRemoveMemberBusyId] = useState('');
+  const [leaveGroupBusy, setLeaveGroupBusy] = useState(false);
   const [personalBalances, setPersonalBalances] = useState<{groupId:string;groupName:string;counterpartyId:string;counterpartyName:string;direction:'owed'|'owes';amount:number}[]>([]);
   const [personalBalancesError, setPersonalBalancesError] = useState('');
   const [incomingPayments, setIncomingPayments] = useState<any[]>([]);
@@ -657,6 +658,53 @@ function Dashboard() {
               }}>{removeMemberBusyId === member.id ? 'Removing…' : 'Remove'}</button>
             </div>)}
           </section>}
+          <section className="group-member-management leave-group-section">
+            <h3>Leave group</h3>
+            <p className="muted">You can leave this group at any time. Your past expenses and payment history will remain recorded.</p>
+            <button className="text-button remove-member-button" disabled={leaveGroupBusy} onClick={() => {
+              const selected = userGroups.find(g => g.name === detail);
+              if (!selected) return;
+              const isOwner = groupMembers.some(m => m.id === userId && m.role === 'owner');
+              const confirmMessage = isOwner
+                ? `Leave ${detail}? Ownership will be transferred to the longest-standing remaining member (admins are prioritized). Your historical expenses and settlements will remain.`
+                : `Leave ${detail}? Your historical expenses and settlements will remain in the group records.`;
+              if (!window.confirm(confirmMessage)) return;
+              setLeaveGroupBusy(true);
+              setInviteError('');
+              void (async () => {
+                try {
+                  let timeoutId: ReturnType<typeof setTimeout> | undefined;
+                  const timeout = new Promise<never>((_, reject) => {
+                    timeoutId = setTimeout(() => reject(new Error('Leaving this group is taking too long. Check your connection and refresh before trying again.')), 25000);
+                  });
+                  let result: Awaited<ReturnType<typeof supabase.rpc>>;
+                  try {
+                    result = await Promise.race([supabase.rpc('leave_group', { p_group_id: selected.id }), timeout]);
+                  } finally {
+                    if (timeoutId) clearTimeout(timeoutId);
+                  }
+                  if (result.error) {
+                    setInviteError(result.error.message);
+                    return;
+                  }
+                  setUserGroups(old => old.filter(g => g.id !== selected.id));
+                  setGroupMembers([]);
+                  setGroupSettlements([]);
+                  setGroupNetBalances({});
+                  setGroupPairBalances({});
+                  setDetail('');
+                  setInviteLink('');
+                  setInviteNotice('');
+                  setRealtimeRefresh(v => v + 1);
+                } catch (error) {
+                  setInviteError(error instanceof Error ? error.message : 'Could not leave this group. Please try again.');
+                } finally {
+                  setLeaveGroupBusy(false);
+                }
+              })();
+            }}>{leaveGroupBusy ? 'Leaving group…' : 'Leave this group'}</button>
+            {inviteError && <p className="form-error" role="alert">{inviteError}</p>}
+          </section>
           <div className="settlement-section">
             {showPayment && <div className="payment-modal-backdrop" onClick={() => { if (!paymentBusy) { setShowPayment(false); setPaymentError(""); } }}><div className="payment-form payment-modal" role="dialog" aria-modal="true" aria-label="Send payment for confirmation" onClick={e => e.stopPropagation()}>
               <p className="payment-recipient-label">Payment to <b>{groupMembers.find(m => m.id === paymentPayee)?.name ?? personalBalances.find(b => b.counterpartyId === paymentPayee && b.groupName === detail)?.counterpartyName ?? 'selected member'}</b></p>
