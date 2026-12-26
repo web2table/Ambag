@@ -617,16 +617,42 @@ function Dashboard() {
               <button className="text-button remove-member-button" disabled={removeMemberBusyId === member.id} onClick={() => {
                 if (!window.confirm(`Remove ${member.name} from ${detail}? Their past expense records will be kept.`)) return;
                 setRemoveMemberBusyId(member.id);
+                setInviteError('');
                 void (async () => {
                   const selected = userGroups.find(g => g.name === detail);
-                  if (!selected) { setRemoveMemberBusyId(''); return; }
-                  const { error } = await supabase.rpc('remove_group_member', { p_group_id: selected.id, p_member_id: member.id });
-                  setRemoveMemberBusyId('');
-                  if (error) { setInviteError(error.message); return; }
-                  setGroupMembers(old => old.filter(m => m.id !== member.id));
-                  setUserGroups(old => old.map(g => g.id === selected.id ? { ...g, members: g.members.filter(id => id !== member.id) } : g));
-                  setInviteError('');
-                  setRealtimeRefresh(v => v + 1);
+                  if (!selected) {
+                    setInviteError('Could not find this group. Please refresh and try again.');
+                    setRemoveMemberBusyId('');
+                    return;
+                  }
+                  try {
+                    // Bound the UI wait so a stalled network request cannot leave the
+                    // Remove button permanently disabled. The server function also has
+                    // database lock/statement timeouts.
+                    let timeoutId: ReturnType<typeof setTimeout> | undefined;
+                    const timeout = new Promise<never>((_, reject) => {
+                      timeoutId = setTimeout(() => reject(new Error('Removing this member is taking too long. Check your connection, refresh the group, and verify the member list before trying again.')), 25000);
+                    });
+                    const request = supabase.rpc('remove_group_member', { p_group_id: selected.id, p_member_id: member.id });
+                    let result: Awaited<typeof request>;
+                    try {
+                      result = await Promise.race([request, timeout]);
+                    } finally {
+                      if (timeoutId) clearTimeout(timeoutId);
+                    }
+                    if (result.error) {
+                      setInviteError(result.error.message);
+                      return;
+                    }
+                    setGroupMembers(old => old.filter(m => m.id !== member.id));
+                    setUserGroups(old => old.map(g => g.id === selected.id ? { ...g, members: g.members.filter(id => id !== member.id) } : g));
+                    setInviteError('');
+                    setRealtimeRefresh(v => v + 1);
+                  } catch (error) {
+                    setInviteError(error instanceof Error ? error.message : 'Could not remove this member. Please try again.');
+                  } finally {
+                    setRemoveMemberBusyId('');
+                  }
                 })();
               }}>{removeMemberBusyId === member.id ? 'Removing…' : 'Remove'}</button>
             </div>)}
