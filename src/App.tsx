@@ -665,9 +665,12 @@ function Dashboard() {
               const selected = userGroups.find(g => g.name === detail);
               if (!selected) return;
               const isOwner = groupMembers.some(m => m.id === userId && m.role === 'owner');
-              const confirmMessage = isOwner
-                ? `Leave ${detail}? Ownership will be transferred to the longest-standing remaining member (admins are prioritized). Your historical expenses and settlements will remain.`
-                : `Leave ${detail}? Your historical expenses and settlements will remain in the group records.`;
+              const hasOtherMembers = groupMembers.some(m => m.id !== userId);
+              const confirmMessage = isOwner && !hasOtherMembers
+                ? `You are the last member of ${detail}. Leaving will permanently delete this group and its expenses, splits, settlements, and invitations. Continue?`
+                : isOwner
+                  ? `Leave ${detail}? Ownership will be transferred to the longest-standing remaining member (admins are prioritized). Your historical expenses and settlements will remain.`
+                  : `Leave ${detail}? Your historical expenses and settlements will remain in the group records.`;
               if (!window.confirm(confirmMessage)) return;
               setLeaveGroupBusy(true);
               setInviteError('');
