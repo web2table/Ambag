@@ -677,7 +677,7 @@ function Dashboard() {
                   const timeout = new Promise<never>((_, reject) => {
                     timeoutId = setTimeout(() => reject(new Error('Leaving this group is taking too long. Check your connection and refresh before trying again.')), 25000);
                   });
-                  let result: Awaited<ReturnType<typeof supabase.rpc>>;
+                  let result;
                   try {
                     result = await Promise.race([supabase.rpc('leave_group', { p_group_id: selected.id }), timeout]);
                   } finally {
