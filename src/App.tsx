@@ -935,12 +935,12 @@ function Dashboard() {
               const entries: {id:string;title:string;detail:string;amount:number;label:string}[] = [];
               if (payerId === creditorId && debtorShare > 0) entries.push({
                 id: `expense-${expense.id}-debt`, title: expense.title,
-                detail: `${expense.category} · ${expense.date} · Paid by ${person(payerId).name}`,
+                detail: `${expense.category} · ${expense.date} · Paid by ${payerId === userId ? 'You' : person(payerId).name} · Total expense ${money(expense.amount)}`,
                 amount: debtorShare, label: 'Member share'
               });
               if (payerId === debtorId && creditorShare > 0) entries.push({
                 id: `expense-${expense.id}-offset`, title: expense.title,
-                detail: `${expense.category} · ${expense.date} · Paid by ${person(payerId).name}`,
+                detail: `${expense.category} · ${expense.date} · Paid by ${payerId === userId ? 'You' : person(payerId).name} · Total expense ${money(expense.amount)}`,
                 amount: -creditorShare, label: 'Offsetting share'
               });
               return entries;
