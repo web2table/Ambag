@@ -69,7 +69,7 @@ function ExpenseRow({ expense, onClick, getPersonName, canEdit }: { expense: Exp
       <span className="expense-amount">
         <b>{money(expense.amount)}</b><small>{expense.participants.length} people</small>
       </span>
-      {canEdit ? <span className="expense-edit-label">Edit</span> : <ChevronRight size={16} />}
+      {canEdit ? <span className="expense-edit-label">Details · Edit</span> : <ChevronRight size={16} />}
     </button>
   );
 }
