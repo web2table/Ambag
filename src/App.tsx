@@ -123,6 +123,9 @@ function Dashboard() {
   const [leaveGroupBusy, setLeaveGroupBusy] = useState(false);
   const [personalBalances, setPersonalBalances] = useState<{groupId:string;groupName:string;counterpartyId:string;counterpartyName:string;direction:'owed'|'owes';amount:number}[]>([]);
   const [personalBalancesError, setPersonalBalancesError] = useState('');
+  const [selectedPersonalBalance, setSelectedPersonalBalance] = useState<{groupId:string;groupName:string;counterpartyId:string;counterpartyName:string;direction:'owed'|'owes';amount:number} | null>(null);
+  const [balanceDetailSettlements, setBalanceDetailSettlements] = useState<any[]>([]);
+  const [balanceDetailLoading, setBalanceDetailLoading] = useState(false);
   const [incomingPayments, setIncomingPayments] = useState<any[]>([]);
   const [incomingPaymentBusyId, setIncomingPaymentBusyId] = useState('');
 
@@ -223,6 +226,36 @@ function Dashboard() {
     void loadPersonalBalances();
     return () => { active = false; };
   }, [userId, userGroups, realtimeRefresh]);
+
+  useEffect(() => {
+    let active = true;
+    const selected = selectedPersonalBalance;
+    if (!selected) {
+      setBalanceDetailSettlements([]);
+      setBalanceDetailLoading(false);
+      return;
+    }
+    const debtorId = selected.direction === 'owes' ? selected.counterpartyId : userId;
+    const creditorId = selected.direction === 'owes' ? userId : selected.counterpartyId;
+    setBalanceDetailLoading(true);
+    void (async () => {
+      const { data, error } = await supabase.from('settlements')
+        .select('id, payer_id, payee_id, amount, status, payment_method, note, created_at, confirmed_at')
+        .eq('group_id', selected.groupId)
+        .eq('status', 'confirmed')
+        .or(`and(payer_id.eq.${debtorId},payee_id.eq.${creditorId}),and(payer_id.eq.${creditorId},payee_id.eq.${debtorId})`)
+        .order('created_at', { ascending: false });
+      if (!active) return;
+      if (error) {
+        setPersonalBalancesError(error.message);
+        setBalanceDetailSettlements([]);
+      } else {
+        setBalanceDetailSettlements(data ?? []);
+      }
+      setBalanceDetailLoading(false);
+    })();
+    return () => { active = false; };
+  }, [selectedPersonalBalance, userId, realtimeRefresh]);
 
   useEffect(() => {
     if (tab !== 'Balances' || userGroups.length === 0) return;
@@ -867,7 +900,7 @@ function Dashboard() {
               <section className="personal-balance-section">
                 <div className="section-heading"><h3>People to settle with</h3><span>{personalBalances.length} {personalBalances.length === 1 ? 'balance' : 'balances'}</span></div>
                 {personalBalancesError && <p className="form-error">{personalBalancesError}</p>}
-                {personalBalances.map((b,i) => <button className="personal-balance-row" key={b.groupId + b.counterpartyId + i} onClick={() => { setDetail(b.groupName); setTab('Groups'); }}>
+                {personalBalances.map((b,i) => <button className="personal-balance-row" key={b.groupId + b.counterpartyId + i} onClick={() => { setSelectedPersonalBalance(b); setPersonalBalancesError(''); }}>
                   <span className="group-icon sage"><Users size={18}/></span>
                   <span className="grow"><b>{b.counterpartyName}</b><small>{b.groupName} · {b.direction === 'owes' ? 'Owes you' : 'You owe'}</small></span>
                   <strong className={b.direction === 'owes' ? 'balance-positive' : 'balance-negative'}>{money(b.amount)}</strong>
@@ -887,6 +920,88 @@ function Dashboard() {
             {[{icon: Bell, label: 'Notifications'}, {icon: Receipt, label: 'Expense preferences'}, {icon: Settings, label: 'App settings'}, {icon: LogOut, label: 'Sign out'}].map(item => <button key={item.label} onClick={() => item.label === 'Sign out' ? signOut() : alert('This setting will be available in a later update.')}><item.icon size={19}/><b>{item.label}</b><ChevronRight size={18}/></button>)}
           </div>
         </>}
+
+        {selectedPersonalBalance && (() => {
+          const selected = selectedPersonalBalance;
+          const debtorId = selected.direction === 'owes' ? selected.counterpartyId : userId;
+          const creditorId = selected.direction === 'owes' ? userId : selected.counterpartyId;
+          const shareFor = (expense: Expense, id: string) => Number(expense.shares[id === userId ? 'me' : id] ?? 0);
+          const expenseEntries = expenses
+            .filter(expense => expense.groupId === selected.groupId)
+            .flatMap(expense => {
+              const payerId = expense.paidBy === 'me' ? userId : expense.paidBy;
+              const debtorShare = shareFor(expense, debtorId);
+              const creditorShare = shareFor(expense, creditorId);
+              const entries: {id:string;title:string;detail:string;amount:number;label:string}[] = [];
+              if (payerId === creditorId && debtorShare > 0) entries.push({
+                id: `expense-${expense.id}-debt`, title: expense.title,
+                detail: `${expense.category} · ${expense.date} · Paid by ${person(payerId).name}`,
+                amount: debtorShare, label: 'Member share'
+              });
+              if (payerId === debtorId && creditorShare > 0) entries.push({
+                id: `expense-${expense.id}-offset`, title: expense.title,
+                detail: `${expense.category} · ${expense.date} · Paid by ${person(payerId).name}`,
+                amount: -creditorShare, label: 'Offsetting share'
+              });
+              return entries;
+            });
+          const repaymentEntries = balanceDetailSettlements.map(payment => ({
+            id: `payment-${payment.id}`,
+            title: payment.payment_method ? `${payment.payment_method} repayment` : 'Confirmed repayment',
+            detail: `${new Date(payment.confirmed_at || payment.created_at).toLocaleDateString('en-PH')}${payment.note ? ` · ${payment.note}` : ''}`,
+            amount: payment.payer_id === debtorId ? -Number(payment.amount) : Number(payment.amount),
+            label: 'Confirmed repayment'
+          }));
+          const entries = [...expenseEntries, ...repaymentEntries].sort((a,b) => {
+            const dateFor = (id:string) => {
+              const expense = expenses.find(e => id.startsWith(`expense-${e.id}-`));
+              if (expense) return expense.date;
+              const payment = balanceDetailSettlements.find(p => id === `payment-${p.id}`);
+              return payment?.confirmed_at || payment?.created_at || '';
+            };
+            return String(dateFor(b.id)).localeCompare(String(dateFor(a.id)));
+          });
+          const grossExpenseShares = expenseEntries.filter(e => e.amount > 0).reduce((sum,e) => sum + e.amount, 0);
+          const offsets = expenseEntries.filter(e => e.amount < 0).reduce((sum,e) => sum + Math.abs(e.amount), 0);
+          const repayments = balanceDetailSettlements.filter(p => p.payer_id === debtorId).reduce((sum,p) => sum + Number(p.amount), 0);
+          return <div className="overlay balance-detail-overlay" onClick={() => setSelectedPersonalBalance(null)}>
+            <div className="sheet balance-detail-sheet" role="dialog" aria-modal="true" aria-label={`Balance breakdown for ${selected.counterpartyName}`} onClick={event => event.stopPropagation()}>
+              <div className="sheet-heading">
+                <div><p className="eyebrow">BALANCE BREAKDOWN · ${selected.groupName}</p><h2>${selected.counterpartyName}</h2></div>
+                <button className="icon-button" aria-label="Close balance breakdown" onClick={() => setSelectedPersonalBalance(null)}><X size={20}/></button>
+              </div>
+              <div className="balance-detail-total">
+                <span>${selected.direction === 'owes' ? 'They owe you' : 'You owe them'}</span>
+                <strong>${money(selected.amount)}</strong>
+                <small>Net outstanding balance in ${selected.groupName}</small>
+              </div>
+              <div className="balance-detail-summary">
+                <div><small>EXPENSE SHARES</small><b>${money(grossExpenseShares)}</b></div>
+                <div><small>OFFSETS</small><b>−${money(offsets)}</b></div>
+                <div><small>REPAID</small><b>−${money(repayments)}</b></div>
+              </div>
+              <div className="balance-detail-section-heading"><h3>What makes up this balance?</h3><span>${expenseEntries.length} expense entries</span></div>
+              {balanceDetailLoading ? <p className="empty-state">Loading confirmed repayments…</p> : entries.length ? <div className="balance-detail-ledger">
+                {entries.map(entry => <div className="balance-detail-entry" key={entry.id}>
+                  <span className="balance-entry-icon">{entry.label === 'Confirmed repayment' ? <Wallet size={17}/> : <Receipt size={17}/>}</span>
+                  <span className="balance-entry-copy"><b>${entry.title}</b><small>${entry.detail}</small><em>${entry.label}</em></span>
+                  <strong className={entry.amount < 0 ? 'balance-entry-credit' : 'balance-entry-debit'}>{entry.amount < 0 ? '−' : '+'}{money(Math.abs(entry.amount))}</strong>
+                </div>)}
+              </div> : <p className="empty-state">No individual expense shares or confirmed repayments were found for this member in this group.</p>}
+              <p className="balance-detail-note">Expense shares above are read from the existing expense records. Confirmed repayments are listed separately; they do not edit or reduce the original expense records.</p>
+              {selected.direction === 'owed' && <button className="primary-button full" onClick={() => {
+                setDetail(selected.groupName);
+                setTab('Groups');
+                setPaymentPayee(selected.counterpartyId);
+                setPaymentAmount(selected.amount.toFixed(2));
+                setPaymentNote('');
+                setPaymentError('');
+                setShowPayment(true);
+                setSelectedPersonalBalance(null);
+              }}>Record a repayment</button>}
+            </div>
+          </div>;
+        })()}
 
         {selectedExpenseId && (() => {
           const expense = expenses.find(item => item.id === selectedExpenseId);
