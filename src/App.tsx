@@ -967,24 +967,24 @@ function Dashboard() {
           return <div className="overlay balance-detail-overlay" onClick={() => setSelectedPersonalBalance(null)}>
             <div className="sheet balance-detail-sheet" role="dialog" aria-modal="true" aria-label={`Balance breakdown for ${selected.counterpartyName}`} onClick={event => event.stopPropagation()}>
               <div className="sheet-heading">
-                <div><p className="eyebrow">BALANCE BREAKDOWN · ${selected.groupName}</p><h2>${selected.counterpartyName}</h2></div>
+                <div><p className="eyebrow">BALANCE BREAKDOWN · {selected.groupName}</p><h2>{selected.counterpartyName}</h2></div>
                 <button className="icon-button" aria-label="Close balance breakdown" onClick={() => setSelectedPersonalBalance(null)}><X size={20}/></button>
               </div>
               <div className="balance-detail-total">
                 <span>${selected.direction === 'owes' ? 'They owe you' : 'You owe them'}</span>
-                <strong>${money(selected.amount)}</strong>
-                <small>Net outstanding balance in ${selected.groupName}</small>
+                <strong>{money(selected.amount)}</strong>
+                <small>Net outstanding balance in {selected.groupName}</small>
               </div>
               <div className="balance-detail-summary">
-                <div><small>EXPENSE SHARES</small><b>${money(grossExpenseShares)}</b></div>
-                <div><small>OFFSETS</small><b>−${money(offsets)}</b></div>
-                <div><small>REPAID</small><b>−${money(repayments)}</b></div>
+                <div><small>EXPENSE SHARES</small><b>{money(grossExpenseShares)}</b></div>
+                <div><small>OFFSETS</small><b>−{money(offsets)}</b></div>
+                <div><small>REPAID</small><b>−{money(repayments)}</b></div>
               </div>
-              <div className="balance-detail-section-heading"><h3>What makes up this balance?</h3><span>${expenseEntries.length} expense entries</span></div>
+              <div className="balance-detail-section-heading"><h3>What makes up this balance?</h3><span>{expenseEntries.length} expense entries</span></div>
               {balanceDetailLoading ? <p className="empty-state">Loading confirmed repayments…</p> : entries.length ? <div className="balance-detail-ledger">
                 {entries.map(entry => <div className="balance-detail-entry" key={entry.id}>
                   <span className="balance-entry-icon">{entry.label === 'Confirmed repayment' ? <Wallet size={17}/> : <Receipt size={17}/>}</span>
-                  <span className="balance-entry-copy"><b>${entry.title}</b><small>${entry.detail}</small><em>${entry.label}</em></span>
+                  <span className="balance-entry-copy"><b>{entry.title}</b><small>{entry.detail}</small><em>{entry.label}</em></span>
                   <strong className={entry.amount < 0 ? 'balance-entry-credit' : 'balance-entry-debit'}>{entry.amount < 0 ? '−' : '+'}{money(Math.abs(entry.amount))}</strong>
                 </div>)}
               </div> : <p className="empty-state">No individual expense shares or confirmed repayments were found for this member in this group.</p>}
