@@ -971,7 +971,7 @@ function Dashboard() {
                 <button className="icon-button" aria-label="Close balance breakdown" onClick={() => setSelectedPersonalBalance(null)}><X size={20}/></button>
               </div>
               <div className="balance-detail-total">
-                <span>${selected.direction === 'owes' ? 'They owe you' : 'You owe them'}</span>
+                <span>{selected.direction === 'owes' ? 'They owe you' : 'You owe them'}</span>
                 <strong>{money(selected.amount)}</strong>
                 <small>Net outstanding balance in {selected.groupName}</small>
               </div>
@@ -988,7 +988,6 @@ function Dashboard() {
                   <strong className={entry.amount < 0 ? 'balance-entry-credit' : 'balance-entry-debit'}>{entry.amount < 0 ? '−' : '+'}{money(Math.abs(entry.amount))}</strong>
                 </div>)}
               </div> : <p className="empty-state">No individual expense shares or confirmed repayments were found for this member in this group.</p>}
-              <p className="balance-detail-note">Expense shares above are read from the existing expense records. Confirmed repayments are listed separately; they do not edit or reduce the original expense records.</p>
               {selected.direction === 'owed' && <button className="primary-button full" onClick={() => {
                 setDetail(selected.groupName);
                 setTab('Groups');
