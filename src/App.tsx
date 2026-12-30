@@ -11,7 +11,7 @@ type Member = { id: string; name: string; initials: string; color: string };
 type Group = { id: string; name: string; members: string[]; amount: number; icon: typeof Users; tint: string };
 type Expense = {
   id: string; groupId: string; title: string; group: string; category: string; amount: number;
-  paidBy: string; date: string; participants: string[]; shares: Record<string, number>; createdBy: string;
+  paidBy: string; date: string; participants: string[]; shares: Record<string, number>; createdBy: string; notes?: string | null;
 };
 
 const people: Member[] = [
@@ -89,6 +89,7 @@ function Dashboard() {
   const [groupError, setGroupError] = useState('');
   const [showAdd, setShowAdd] = useState(false);
   const [editingExpenseId, setEditingExpenseId] = useState<string | null>(null);
+  const [selectedExpenseId, setSelectedExpenseId] = useState<string | null>(null);
   const [detail, setDetail] = useState('');
   const [title, setTitle] = useState('');
   const [amount, setAmount] = useState('');
@@ -386,7 +387,7 @@ function Dashboard() {
       if (!loadedGroups.length) { if (active) { setExpenses([]); setDataLoading(false); } return; }
       const ids = loadedGroups.map(g => g.id);
       const { data: rows, error: expenseError } = await supabase.from('expenses')
-        .select('id, group_id, title, category, amount, paid_by, expense_date, created_by')
+        .select('id, group_id, title, notes, category, amount, paid_by, expense_date, created_by')
         .in('group_id', ids).order('expense_date', { ascending: false });
       if (expenseError) { if (active) { setDataError(expenseError.message); setDataLoading(false); } return; }
       const expenseIds = (rows ?? []).map((row:any) => row.id);
@@ -403,7 +404,7 @@ function Dashboard() {
         const splits = splitsByExpense.get(row.id) ?? [];
         const mySplit = splits.find((s: any) => s.user_id === userId);
         const shares: Record<string, number> = Object.fromEntries(splits.map((s:any) => [s.user_id === userId ? 'me' : s.user_id, Number(s.share_amount)]));
-        return { id: row.id, groupId: row.group_id, title: row.title, group: groupById.get(row.group_id)?.name ?? 'Group', category: row.category ?? 'Other', amount: Number(row.amount), paidBy: row.paid_by === userId ? 'me' : row.paid_by, date: row.expense_date, participants: splits.map((s: any) => s.user_id === userId ? 'me' : s.user_id), shares, createdBy: row.created_by };
+        return { id: row.id, groupId: row.group_id, title: row.title, group: groupById.get(row.group_id)?.name ?? 'Group', category: row.category ?? 'Other', amount: Number(row.amount), paidBy: row.paid_by === userId ? 'me' : row.paid_by, date: row.expense_date, participants: splits.map((s: any) => s.user_id === userId ? 'me' : s.user_id), shares, createdBy: row.created_by, notes: row.notes ?? null };
       });
       if (active) {
         setExpenses(loadedExpenses);
@@ -583,7 +584,7 @@ function Dashboard() {
 
           <section className="section">
             <div className="section-heading"><div><p className="eyebrow">KEEP TRACK</p><h2>Recent activity</h2></div><button className="text-button" onClick={() => setTab('Groups')}>View all <ChevronRight size={15}/></button></div>
-            <div className="activity-list">{expenses.slice(0, 5).map(e => <ExpenseRow key={e.id} expense={e} getPersonName={id => memberDirectory.find(m => m.id === id)?.name ?? 'Member'} onClick={() => e.createdBy === userId ? openEditExpense(e) : (setTab('Groups'), setDetail(e.group))} canEdit={e.createdBy === userId} />)}{expenses.length === 0 && <p className="empty-state">No expenses yet. Add your first shared expense when you're ready.</p>}</div>
+            <div className="activity-list">{expenses.slice(0, 5).map(e => <ExpenseRow key={e.id} expense={e} getPersonName={id => memberDirectory.find(m => m.id === id)?.name ?? 'Member'} onClick={() => setSelectedExpenseId(e.id)} canEdit={e.createdBy === userId} />)}{expenses.length === 0 && <p className="empty-state">No expenses yet. Add your first shared expense when you're ready.</p>}</div>
           </section>
           <button className="floating-add" onClick={openAddExpense}><Plus size={20}/> Add expense</button>
         </>}
@@ -606,7 +607,7 @@ function Dashboard() {
           <details className="expense-history-accordion">
             <summary><span><Receipt size={16}/> Expense history</span><span className="history-count">{expenses.filter(e => e.group === detail).length} {expenses.filter(e => e.group === detail).length === 1 ? 'expense' : 'expenses'} <ChevronDown size={16}/></span></summary>
             <div className="activity-list">
-              {expenses.filter(e => e.group === detail).map(e => <ExpenseRow key={e.id} expense={e} getPersonName={id => groupMembers.find(m => m.id === id)?.name ?? 'Member'} onClick={() => e.createdBy === userId ? openEditExpense(e) : setInviteNotice('Only the person who created this expense can edit it.')} canEdit={e.createdBy === userId} />)}
+              {expenses.filter(e => e.group === detail).map(e => <ExpenseRow key={e.id} expense={e} getPersonName={id => groupMembers.find(m => m.id === id)?.name ?? 'Member'} onClick={() => setSelectedExpenseId(e.id)} canEdit={e.createdBy === userId} />)}
               {expenses.filter(e => e.group === detail).length === 0 && <p className="empty-state">No expenses in this group yet.</p>}
             </div>
           </details>
@@ -887,6 +888,56 @@ function Dashboard() {
           </div>
         </>}
 
+        {selectedExpenseId && (() => {
+          const expense = expenses.find(item => item.id === selectedExpenseId);
+          if (!expense) return null;
+          const payerName = person(expense.paidBy).name;
+          const participantRows = expense.participants.map(memberId => ({
+            id: memberId,
+            name: person(memberId).name,
+            share: Number(expense.shares[memberId] ?? 0)
+          }));
+          const myShare = expense.shares['me'] ?? expense.shares[userId] ?? 0;
+          const isParticipant = expense.participants.includes('me') || expense.participants.includes(userId);
+          return <div className="overlay" onClick={() => setSelectedExpenseId(null)}>
+            <div className="sheet add-sheet" role="dialog" aria-modal="true" aria-label="Expense details" onClick={event => event.stopPropagation()}>
+              <div className="sheet-heading">
+                <div><p className="eyebrow">EXPENSE BREAKDOWN</p><h2>Expense details</h2></div>
+                <button className="icon-button" aria-label="Close expense details" onClick={() => setSelectedExpenseId(null)}><X size={20}/></button>
+              </div>
+              <div style={{padding:'18px',borderRadius:'16px',background:'#edf2eb',marginBottom:'18px'}}>
+                <p className="eyebrow" style={{margin:'0 0 6px'}}>{expense.category} · {expense.group}</p>
+                <h2 style={{margin:'0 0 8px',fontSize:'22px'}}>{expense.title}</h2>
+                <strong style={{fontSize:'28px',color:'#174b3b'}}>{money(expense.amount)}</strong>
+                <p className="muted" style={{margin:'8px 0 0'}}>Expense date: {expense.date}</p>
+              </div>
+              <div style={{display:'grid',gap:'12px',marginBottom:'20px'}}>
+                <div style={{display:'flex',justifyContent:'space-between',gap:'12px'}}><span className="muted">Paid by</span><b style={{textAlign:'right'}}>{payerName}</b></div>
+                <div style={{display:'flex',justifyContent:'space-between',gap:'12px'}}><span className="muted">Participants</span><b>{participantRows.length}</b></div>
+                <div style={{display:'flex',justifyContent:'space-between',gap:'12px'}}><span className="muted">Split type</span><b>Recorded shares</b></div>
+              </div>
+              {expense.notes && <section style={{marginBottom:'18px'}}><h3 style={{marginBottom:'6px'}}>Notes</h3><p className="muted" style={{whiteSpace:'pre-wrap'}}>{expense.notes}</p></section>}
+              <section style={{marginBottom:'18px'}}>
+                <h3 style={{marginBottom:'10px'}}>Who shares this expense?</h3>
+                <div style={{display:'grid',gap:'0'}}>
+                  {participantRows.map((row,index) => <div key={row.id} style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:'12px',padding:'13px 0',borderBottom:index === participantRows.length-1 ? 'none':'1px solid #e7e9e3'}}>
+                    <span><b>{row.name}</b>{row.id === expense.paidBy && <small style={{display:'block',color:'#748078'}}>Paid the expense</small>}</span>
+                    <b style={{whiteSpace:'nowrap'}}>{money(row.share)}</b>
+                  </div>)}
+                </div>
+              </section>
+              <div style={{padding:'14px 16px',borderRadius:'14px',background:'#f5f3ed',marginBottom:'14px'}}>
+                <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:'12px'}}>
+                  <span><b>{isParticipant ? 'Your share' : 'You were not included'}</b><small style={{display:'block',color:'#778078'}}>{isParticipant ? 'Your recorded portion of this expense' : 'This expense is visible for group transparency.'}</small></span>
+                  <strong style={{fontSize:'20px',color:'#174b3b',whiteSpace:'nowrap'}}>{isParticipant ? money(myShare) : '—'}</strong>
+                </div>
+              </div>
+              <p className="split-hint">This is the original expense split. Confirmed repayments are tracked separately in group balances and are not assigned to an individual expense.</p>
+              {expense.createdBy === userId && <button className="primary-button full" onClick={() => { setSelectedExpenseId(null); openEditExpense(expense); }}>Edit expense</button>}
+            </div>
+          </div>;
+        })()}
+        
         {showAdd && <div className="overlay" onClick={() => { setShowAdd(false); setEditingExpenseId(null); }}><div className="sheet add-sheet" onClick={e => e.stopPropagation()}>
           <div className="sheet-heading"><div><p className="eyebrow">SHARE THE COST</p><h2>{editingExpenseId ? 'Edit expense' : 'Add an expense'}</h2></div><button className="icon-button" onClick={() => { setShowAdd(false); setEditingExpenseId(null); setFormError(''); }}><X size={20}/></button></div>
           <label className="field-label">What was it for?</label><input className="field" placeholder="e.g. Dinner, groceries, gas..." value={title} onChange={e => { setTitle(e.target.value); setFormError(''); }}/>
