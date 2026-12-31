@@ -207,7 +207,8 @@ function Dashboard() {
         rows.push({
           groupId, groupName: groupNames.get(groupId) ?? 'Group',
           counterpartyId, counterpartyName: '',
-          direction: debtor === userId ? 'owed' : 'owes',
+          // The iteration may encounter either side of a pair first. A negative net reverses the debtor/creditor relationship.
+          direction: (net > 0 ? debtor : creditor) === userId ? 'owed' : 'owes',
           amount: Math.abs(net)
         });
       }
